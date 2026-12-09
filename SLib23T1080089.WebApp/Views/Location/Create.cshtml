@@ -1,0 +1,114 @@
+@model SLib23T1080089.Models.Entities.Location
+
+@{
+    ViewData["Title"] = "Bổ sung vị trí lưu trữ";
+}
+
+<div class="card border shadow-sm">
+    <div class="card-body p-4">
+        <div class="d-flex align-items-center mb-3 pb-2 border-bottom">
+            <h5 class="card-title text-secondary mb-0 fw-semibold">
+                <i class="bi bi-geo-alt me-2"></i>Thông tin vị trí lưu trữ sách
+            </h5>
+        </div>
+
+        @if (TempData["ErrorMessage"] != null)
+        {
+            <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+                <i class="bi bi-exclamation-triangle-fill me-2"></i> @TempData["ErrorMessage"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        }
+
+        <form asp-action="Create" method="post">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+
+            <div class="row g-3 mb-3">
+                <div class="col-md-4">
+                    <label asp-for="LocationCode" class="form-label">
+                        Mã ký hiệu vị trí <span class="text-danger">*</span>
+                    </label>
+                    <input asp-for="LocationCode"
+                           class="form-control font-monospace"
+                           placeholder="Ví dụ: LOC-T1-P101-K01"
+                           required
+                           maxlength="30" />
+                    <span asp-validation-for="LocationCode" class="text-danger small"></span>
+                </div>
+                <div class="col-md-8">
+                    <label asp-for="LocationName" class="form-label">
+                        Tên vị trí <span class="text-danger">*</span>
+                    </label>
+                    <input asp-for="LocationName"
+                           class="form-control"
+                           placeholder="Ví dụ: Khu sách Công nghệ thông tin - Kệ 01"
+                           required
+                           maxlength="150" />
+                    <span asp-validation-for="LocationName" class="text-danger small"></span>
+                </div>
+            </div>
+
+            <div class="row g-3 mb-3">
+                <div class="col-md-4">
+                    <label asp-for="Floor" class="form-label">Tầng</label>
+                    <input asp-for="Floor" class="form-control" placeholder="Ví dụ: Tầng 1" maxlength="30" />
+                    <span asp-validation-for="Floor" class="text-danger small"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="Room" class="form-label">Phòng</label>
+                    <input asp-for="Room" class="form-control" placeholder="Ví dụ: Phòng đọc mở" maxlength="50" />
+                    <span asp-validation-for="Room" class="text-danger small"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="Shelf" class="form-label">Kệ / Dãy</label>
+                    <input asp-for="Shelf" class="form-control" placeholder="Ví dụ: Kệ A01" maxlength="50" />
+                    <span asp-validation-for="Shelf" class="text-danger small"></span>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Description" class="form-label">Ghi chú / Mô tả thêm</label>
+                <textarea asp-for="Description"
+                          class="form-control"
+                          rows="3"
+                          maxlength="300"
+                          placeholder="Nhập mô tả chi tiết đường đi hoặc đặc điểm khu vực kệ..."></textarea>
+                <span asp-validation-for="Description" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-4">
+                <label class="form-label d-block">Đang hoạt động</label>
+                <div class="form-check form-switch">
+                    <input asp-for="IsActive"
+                           class="form-check-input"
+                           type="checkbox"
+                           role="switch"
+                           id="isActiveSwitchLocation" />
+                    <label class="form-check-label ms-1" for="isActiveSwitchLocation" id="isActiveLabelLocation">@(Model.IsActive ? "Có" : "Không")</label>
+                </div>
+            </div>
+
+            <div class="d-flex justify-content-end gap-2 pt-2">
+                <button type="submit" class="btn btn-primary px-3 shadow-sm">
+                    <i class="bi bi-floppy me-1"></i> Lưu
+                </button>
+                <a asp-action="Index" class="btn btn-secondary px-3 shadow-sm">
+                    <i class="bi bi-arrow-left-circle me-1"></i> Bỏ qua
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+    <script>
+        document.getElementById('isActiveSwitchLocation')?.addEventListener('change', function () {
+            const lbl = document.getElementById('isActiveLabelLocation');
+            if (lbl) lbl.textContent = this.checked ? 'Có' : 'Không';
+        });
+    </script>
+}

@@ -1,0 +1,163 @@
+@model IEnumerable<SLib23T1080089.Models.Entities.Category>
+
+@{
+    ViewData["Title"] = "Quản lý phân loại sách";
+    var categoryNames = ViewBag.CategoryNames as Dictionary<int, string> ?? new Dictionary<int, string>();
+}
+
+<div class="container-fluid py-3">
+    <!-- Thanh tìm kiếm & Nút Bổ sung -->
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body p-3">
+            <div class="row g-2 align-items-center justify-content-between">
+                <div class="col-12 col-md-7 col-lg-5">
+                    <form asp-action="Index" method="get" class="d-flex">
+                        <div class="input-group">
+                            <input type="text"
+                                   name="searchTerm"
+                                   value="@ViewBag.SearchTerm"
+                                   class="form-control"
+                                   placeholder="Nhập tên thể loại hoặc mô tả..."
+                                   aria-label="Tìm kiếm thể loại" />
+                            <button class="btn btn-primary px-3" type="submit">
+                                <i class="bi bi-search me-1"></i> Tìm kiếm
+                            </button>
+                            @if (!string.IsNullOrWhiteSpace(ViewBag.SearchTerm as string))
+                            {
+                                <a asp-action="Index" class="btn btn-outline-secondary" title="Xóa bộ lọc">
+                                    <i class="bi bi-x-lg"></i>
+                                </a>
+                            }
+                        </div>
+                    </form>
+                </div>
+
+                <div class="col-12 col-md-5 col-lg-auto text-md-end mt-2 mt-md-0">
+                    <a asp-action="Create" class="btn btn-success shadow-sm w-100 w-md-auto">
+                        <i class="bi bi-plus-circle me-1"></i> Bổ sung thể loại
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i> @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i> @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <!-- Bảng danh sách thể loại responsive -->
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-primary text-white py-3 d-flex justify-content-between align-items-center">
+            <h5 class="card-title mb-0">
+                <i class="bi bi-tags-fill me-2"></i> Danh Sách Phân Loại Sách
+            </h5>
+            <span class="badge bg-light text-primary fw-semibold">
+                Tổng: @(Model?.Count() ?? 0)
+            </span>
+        </div>
+
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover table-striped align-middle mb-0">
+                    <thead class="table-light border-bottom">
+                        <tr>
+                            <th scope="col" style="width: 70px;" class="text-center">Mã</th>
+                            <th scope="col" style="min-width: 200px;">Tên thể loại</th>
+                            <th scope="col" style="min-width: 240px;">Mô tả</th>
+                            <th scope="col" style="min-width: 160px;" class="text-center">Thể loại cha</th>
+                            <th scope="col" style="min-width: 140px;" class="text-center">Đang hoạt động</th>
+                            <th scope="col" style="min-width: 210px;" class="text-center">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model != null && Model.Any())
+                        {
+                            @foreach (var item in Model)
+                            {
+                                <tr>
+                                    <td class="text-center text-secondary fw-semibold">
+                                        #@item.CategoryId
+                                    </td>
+                                    <td>
+                                        <div class="fw-bold text-dark">@item.CategoryName</div>
+                                    </td>
+                                    <td class="text-secondary small">
+                                        @(string.IsNullOrWhiteSpace(item.Description) ? "Chưa có mô tả" : item.Description)
+                                    </td>
+                                    <td class="text-center text-nowrap">
+                                        @if (item.ParentCategoryId.HasValue && categoryNames.TryGetValue(item.ParentCategoryId.Value, out var parentName))
+                                        {
+                                            <span class="badge bg-info-subtle text-info border border-info-subtle px-2 py-1">@parentName</span>
+                                        }
+                                        else if (item.ParentCategoryId.HasValue)
+                                        {
+                                            <span class="text-secondary">#@item.ParentCategoryId.Value</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">Gốc</span>
+                                        }
+                                    </td>
+                                    <td class="text-center text-nowrap">
+                                        @if (item.IsActive)
+                                        {
+                                            <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1 rounded-pill">
+                                                <i class="bi bi-check-circle me-1"></i> True (Hoạt động)
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle px-2 py-1 rounded-pill">
+                                                <i class="bi bi-x-circle me-1"></i> False (Ngừng)
+                                            </span>
+                                        }
+                                    </td>
+                                    <td class="text-center text-nowrap">
+                                        <a asp-action="Details" asp-route-id="@item.CategoryId" class="btn btn-sm btn-outline-info me-1 shadow-sm" title="Chi tiết">
+                                            <i class="bi bi-eye"></i> Chi tiết
+                                        </a>
+                                        <a asp-action="Edit" asp-route-id="@item.CategoryId" class="btn btn-sm btn-outline-warning me-1 shadow-sm" title="Chỉnh sửa">
+                                            <i class="bi bi-pencil-square"></i> Sửa
+                                        </a>
+                                        <a asp-action="Delete" asp-route-id="@item.CategoryId" class="btn btn-sm btn-outline-danger shadow-sm" title="Xóa thể loại">
+                                            <i class="bi bi-trash"></i> Xóa
+                                        </a>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="6" class="text-center py-5 text-muted">
+                                    <i class="bi bi-inbox fs-1 d-block mb-2 text-secondary"></i>
+                                    <p class="mb-1 fw-semibold">Không tìm thấy thể loại nào.</p>
+                                    @if (!string.IsNullOrWhiteSpace(ViewBag.SearchTerm as string))
+                                    {
+                                        <small class="text-muted">Không có kết quả khớp với từ khóa "<strong>@ViewBag.SearchTerm</strong>". <a asp-action="Index">Xem toàn bộ danh sách</a></small>
+                                    }
+                                    else
+                                    {
+                                        <small class="text-muted">Hãy bấm nút <strong>"Bổ sung thể loại"</strong> ở trên để thêm mới.</small>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

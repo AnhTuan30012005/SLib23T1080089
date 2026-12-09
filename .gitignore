@@ -1,0 +1,28 @@
+# Visual Studio / Rider / IDE
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# .NET build artifacts
+bin/
+obj/
+out/
+Debug/
+Release/
+TestResults/
+*.log
+
+# Runtime uploads (kept outside WebApp)
+/SLib_Uploads/
+
+# Legacy unused folders & backup archive at solution root
+/wwwroot.zip
+/wwwroot/
+/SLib.BusinessLayer/
+/SLib.DataLayer.Implementation/
+/SLib.DataLayer.InterFaces/
+/SLib.Models/

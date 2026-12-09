@@ -1,0 +1,107 @@
+@model SLib23T1080089.Models.Entities.Category
+
+@{
+    ViewData["Title"] = "Chỉnh sửa thể loại sách";
+    var parentCategories = ViewBag.ParentCategories as IEnumerable<SLib23T1080089.Models.Entities.Category> ?? Enumerable.Empty<SLib23T1080089.Models.Entities.Category>();
+}
+
+<div class="card border shadow-sm">
+    <div class="card-body p-4">
+        <div class="d-flex align-items-center mb-3 pb-2 border-bottom">
+            <h5 class="card-title text-secondary mb-0 fw-semibold">
+                <i class="bi bi-pencil-square me-2"></i>Thông tin thể loại sách
+            </h5>
+        </div>
+
+        @if (TempData["ErrorMessage"] != null)
+        {
+            <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+                <i class="bi bi-exclamation-triangle-fill me-2"></i> @TempData["ErrorMessage"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        }
+
+        <form asp-action="Edit" asp-route-id="@Model.CategoryId" method="post">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+
+            <div class="mb-3">
+                <label asp-for="CategoryId" class="form-label">Mã thể loại (ID)</label>
+                <input asp-for="CategoryId" class="form-control bg-light" readonly />
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="CategoryName" class="form-label">
+                    Tên thể loại <span class="text-danger">*</span>
+                </label>
+                <input asp-for="CategoryName"
+                       class="form-control"
+                       placeholder="Nhập tên thể loại..."
+                       required
+                       maxlength="150" />
+                <span asp-validation-for="CategoryName" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="ParentCategoryId" class="form-label">
+                    Thể loại cha (nếu có)
+                </label>
+                <select asp-for="ParentCategoryId" class="form-select">
+                    <option value="">-- Không có (Thể loại gốc) --</option>
+                    @foreach (var parent in parentCategories)
+                    {
+                        <option value="@parent.CategoryId">@parent.CategoryName</option>
+                    }
+                </select>
+                <span asp-validation-for="ParentCategoryId" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Description" class="form-label">
+                    Mô tả chi tiết
+                </label>
+                <textarea asp-for="Description"
+                          class="form-control"
+                          rows="4"
+                          maxlength="500"
+                          placeholder="Nhập mô tả phạm vi chủ đề của thể loại..."></textarea>
+                <span asp-validation-for="Description" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-4">
+                <label class="form-label d-block">Đang hoạt động</label>
+                <div class="form-check form-switch">
+                    <input asp-for="IsActive"
+                           class="form-check-input"
+                           type="checkbox"
+                           role="switch"
+                           id="isActiveSwitchCategoryEdit" />
+                    <label class="form-check-label ms-1" for="isActiveSwitchCategoryEdit" id="isActiveLabelCategoryEdit">
+                        @(Model.IsActive ? "Có" : "Không")
+                    </label>
+                </div>
+            </div>
+
+            <div class="d-flex justify-content-end gap-2 pt-2">
+                <button type="submit" class="btn btn-primary px-3 shadow-sm">
+                    <i class="bi bi-floppy me-1"></i> Lưu
+                </button>
+                <a asp-action="Index" class="btn btn-secondary px-3 shadow-sm">
+                    <i class="bi bi-arrow-left-circle me-1"></i> Bỏ qua
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+    <script>
+        document.getElementById('isActiveSwitchCategoryEdit')?.addEventListener('change', function () {
+            const lbl = document.getElementById('isActiveLabelCategoryEdit');
+            if (lbl) lbl.textContent = this.checked ? 'Có' : 'Không';
+        });
+    </script>
+}

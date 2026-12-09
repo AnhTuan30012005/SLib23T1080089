@@ -1,0 +1,134 @@
+@{
+    ViewData["Title"] = "Bảng điều khiển thư viện";
+}
+
+<div class="container-fluid py-2">
+    @if (ViewBag.DashboardError != null)
+    {
+        <div class="alert alert-warning shadow-sm" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i> @ViewBag.DashboardError
+        </div>
+    }
+
+    <!-- 4 thẻ chỉ số chính -->
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="small-box text-bg-primary shadow-sm">
+                <div class="inner">
+                    <h3>@(ViewBag.TotalBooks ?? 0)</h3>
+                    <p>Đầu sách (@(ViewBag.AvailableCopies ?? 0)/@(ViewBag.TotalCopies ?? 0) bản sẵn)</p>
+                </div>
+                <i class="small-box-icon bi bi-book-fill"></i>
+                <a asp-controller="Book" asp-action="Index" class="small-box-footer link-light link-underline-opacity-0 link-underline-opacity-50-hover">
+                    Quản lý sách <i class="bi bi-arrow-right-circle"></i>
+                </a>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="small-box text-bg-success shadow-sm">
+                <div class="inner">
+                    <h3>@(ViewBag.TotalMembers ?? 0)</h3>
+                    <p>Độc giả (@(ViewBag.ActiveMembers ?? 0) đang hoạt động)</p>
+                </div>
+                <i class="small-box-icon bi bi-people-fill"></i>
+                <a asp-controller="Member" asp-action="Index" class="small-box-footer link-light link-underline-opacity-0 link-underline-opacity-50-hover">
+                    Quản lý độc giả <i class="bi bi-arrow-right-circle"></i>
+                </a>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="small-box text-bg-warning shadow-sm">
+                <div class="inner">
+                    <h3>@(ViewBag.ActiveLoans ?? 0)</h3>
+                    <p>Phiếu đang mượn (@(ViewBag.BorrowedItemsCount ?? 0) cuốn)</p>
+                </div>
+                <i class="small-box-icon bi bi-journal-arrow-up"></i>
+                <a asp-controller="Loan" asp-action="Index" class="small-box-footer link-dark link-underline-opacity-0 link-underline-opacity-50-hover">
+                    Quản lý mượn sách <i class="bi bi-arrow-right-circle"></i>
+                </a>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="small-box text-bg-danger shadow-sm">
+                <div class="inner">
+                    <h3>@(ViewBag.OverdueItemsCount ?? 0)</h3>
+                    <p>Sách đang quá hạn trả</p>
+                </div>
+                <i class="small-box-icon bi bi-exclamation-octagon-fill"></i>
+                <a asp-controller="Loan" asp-action="Returns" class="small-box-footer link-light link-underline-opacity-0 link-underline-opacity-50-hover">
+                    Quầy trả sách <i class="bi bi-arrow-right-circle"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Lối tắt nghiệp vụ & Tổng quan danh mục -->
+    <div class="row g-3">
+        <div class="col-12 col-lg-7">
+            <div class="card border shadow-sm h-100">
+                <div class="card-header bg-white py-3">
+                    <h5 class="card-title mb-0 fw-semibold text-secondary">
+                        <i class="bi bi-lightning-charge-fill text-warning me-2"></i>Thao tác nghiệp vụ nhanh
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-2">
+                        <div class="col-12 col-sm-6">
+                            <a asp-controller="Loan" asp-action="Create" class="btn btn-outline-primary w-100 py-3 text-start shadow-sm">
+                                <i class="bi bi-journal-plus fs-5 me-2"></i> <strong>Lập phiếu mượn mới</strong>
+                            </a>
+                        </div>
+                        <div class="col-12 col-sm-6">
+                            <a asp-controller="Loan" asp-action="Returns" class="btn btn-outline-success w-100 py-3 text-start shadow-sm">
+                                <i class="bi bi-journal-arrow-down fs-5 me-2"></i> <strong>Tiếp nhận trả sách</strong>
+                            </a>
+                        </div>
+                        <div class="col-12 col-sm-6">
+                            <a asp-controller="Book" asp-action="Create" class="btn btn-outline-info w-100 py-3 text-start shadow-sm">
+                                <i class="bi bi-book fs-5 me-2"></i> <strong>Bổ sung đầu sách mới</strong>
+                            </a>
+                        </div>
+                        <div class="col-12 col-sm-6">
+                            <a asp-controller="Member" asp-action="Create" class="btn btn-outline-secondary w-100 py-3 text-start shadow-sm">
+                                <i class="bi bi-person-plus fs-5 me-2"></i> <strong>Mở thẻ độc giả mới</strong>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-lg-5">
+            <div class="card border shadow-sm h-100">
+                <div class="card-header bg-white py-3">
+                    <h5 class="card-title mb-0 fw-semibold text-secondary">
+                        <i class="bi bi-archive me-2 text-primary"></i>Tổng quan danh mục
+                    </h5>
+                </div>
+                <div class="card-body p-0">
+                    <ul class="list-group list-group-flush">
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <a asp-controller="Author" asp-action="Index" class="text-decoration-none text-dark"><i class="bi bi-people-fill text-primary me-2"></i>Tác giả</a>
+                            <span class="badge bg-primary rounded-pill">@(ViewBag.TotalAuthors ?? 0)</span>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <a asp-controller="Publisher" asp-action="Index" class="text-decoration-none text-dark"><i class="bi bi-building text-primary me-2"></i>Nhà xuất bản</a>
+                            <span class="badge bg-primary rounded-pill">@(ViewBag.TotalPublishers ?? 0)</span>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <a asp-controller="Category" asp-action="Index" class="text-decoration-none text-dark"><i class="bi bi-tags-fill text-primary me-2"></i>Phân loại sách</a>
+                            <span class="badge bg-primary rounded-pill">@(ViewBag.TotalCategories ?? 0)</span>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <a asp-controller="Employee" asp-action="Index" class="text-decoration-none text-dark"><i class="bi bi-person-badge-fill text-primary me-2"></i>Nhân viên đang làm việc</a>
+                            <span class="badge bg-success rounded-pill">@(ViewBag.TotalEmployees ?? 0)</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

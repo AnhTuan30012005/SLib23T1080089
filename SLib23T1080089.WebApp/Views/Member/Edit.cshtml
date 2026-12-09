@@ -1,0 +1,126 @@
+@model SLib23T1080089.Models.Entities.Member
+
+@{
+    ViewData["Title"] = "Chỉnh sửa thông tin độc giả";
+    var memberTypes = ViewBag.MemberTypes as IEnumerable<SLib23T1080089.Models.Entities.MemberType> ?? [];
+}
+
+<div class="card border shadow-sm">
+    <div class="card-body p-4">
+        <div class="d-flex align-items-center mb-3 pb-2 border-bottom">
+            <h5 class="card-title text-secondary mb-0 fw-semibold">
+                <i class="bi bi-pencil-square me-2"></i>Thông tin thẻ độc giả
+            </h5>
+        </div>
+
+        @if (TempData["ErrorMessage"] != null)
+        {
+            <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+                <i class="bi bi-exclamation-triangle-fill me-2"></i> @TempData["ErrorMessage"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        }
+
+        <form asp-action="Edit" asp-route-id="@Model.MemberId" method="post">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+
+            <div class="mb-3">
+                <label asp-for="MemberId" class="form-label">Mã định danh (ID)</label>
+                <input asp-for="MemberId" class="form-control bg-light" readonly />
+            </div>
+
+            <div class="row g-3 mb-3">
+                <div class="col-md-4">
+                    <label asp-for="MemberCode" class="form-label">Mã thẻ độc giả <span class="text-danger">*</span></label>
+                    <input asp-for="MemberCode" class="form-control font-monospace" required maxlength="30" />
+                    <span asp-validation-for="MemberCode" class="text-danger small"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="FullName" class="form-label">Họ và tên <span class="text-danger">*</span></label>
+                    <input asp-for="FullName" class="form-control" required maxlength="200" />
+                    <span asp-validation-for="FullName" class="text-danger small"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="MemberTypeId" class="form-label">Loại độc giả <span class="text-danger">*</span></label>
+                    <select asp-for="MemberTypeId" class="form-select" required>
+                        @foreach (var mt in memberTypes)
+                        {
+                            <option value="@mt.MemberTypeId">@mt.TypeName</option>
+                        }
+                    </select>
+                </div>
+            </div>
+
+            <div class="row g-3 mb-3">
+                <div class="col-md-4">
+                    <label asp-for="DateOfBirth" class="form-label">Ngày sinh</label>
+                    <input asp-for="DateOfBirth" type="date" class="form-control" value="@(Model.DateOfBirth?.ToString("yyyy-MM-dd") ?? "")" />
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="Gender" class="form-label">Giới tính</label>
+                    <select asp-for="Gender" class="form-select">
+                        <option value="">-- Chưa chọn --</option>
+                        <option value="Male">Nam (Male)</option>
+                        <option value="Female">Nữ (Female)</option>
+                        <option value="Other">Khác (Other)</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="Phone" class="form-label">Số điện thoại</label>
+                    <input asp-for="Phone" type="tel" class="form-control" maxlength="20" />
+                </div>
+            </div>
+
+            <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                    <label asp-for="Email" class="form-label">Email</label>
+                    <input asp-for="Email" type="email" class="form-control" maxlength="254" />
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="Organization" class="form-label">Khoa / Lớp / Đơn vị công tác</label>
+                    <input asp-for="Organization" class="form-control" maxlength="200" />
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Address" class="form-label">Địa chỉ</label>
+                <input asp-for="Address" class="form-control" maxlength="300" />
+            </div>
+
+            <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                    <label asp-for="ExpiredAt" class="form-label">Ngày hết hạn thẻ</label>
+                    <input asp-for="ExpiredAt" type="date" class="form-control" value="@(Model.ExpiredAt?.ToString("yyyy-MM-dd") ?? "")" />
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="MemberStatus" class="form-label">Trạng thái thẻ</label>
+                    <select asp-for="MemberStatus" class="form-select">
+                        <option value="Active">Hoạt động (Active)</option>
+                        <option value="Suspended">Tạm khóa (Suspended)</option>
+                        <option value="Expired">Hết hạn (Expired)</option>
+                        <option value="Closed">Đã đóng (Closed)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <label asp-for="Notes" class="form-label">Ghi chú</label>
+                <textarea asp-for="Notes" class="form-control" rows="2" maxlength="500"></textarea>
+            </div>
+
+            <div class="d-flex justify-content-end gap-2 pt-2">
+                <button type="submit" class="btn btn-primary px-3 shadow-sm">
+                    <i class="bi bi-floppy me-1"></i> Lưu
+                </button>
+                <a asp-action="Index" class="btn btn-secondary px-3 shadow-sm">
+                    <i class="bi bi-arrow-left-circle me-1"></i> Bỏ qua
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    @{ await Html.RenderPartialAsync("_ValidationScriptsPartial"); }
+}

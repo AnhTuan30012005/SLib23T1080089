@@ -1,0 +1,73 @@
+@model SLib23T1080089.Models.Entities.Category
+
+@{
+    ViewData["Title"] = "Chi tiết thể loại sách";
+    var parentName = ViewBag.ParentCategoryName as string;
+}
+
+<div class="card border shadow-sm">
+    <div class="card-body p-4">
+        <div class="d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom">
+            <h5 class="card-title text-secondary mb-0 fw-semibold">
+                <i class="bi bi-tags-fill me-2"></i>Thông tin chi tiết: @Model.CategoryName
+            </h5>
+            <span class="badge @(Model.IsActive ? "bg-success-subtle text-success border border-success-subtle" : "bg-secondary-subtle text-secondary border border-secondary-subtle") px-3 py-2 rounded-pill">
+                <i class="bi @(Model.IsActive ? "bi-check-circle" : "bi-x-circle") me-1"></i>
+                @(Model.IsActive ? "Đang hoạt động" : "Ngừng hoạt động")
+            </span>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-md-4">
+                <div class="p-3 bg-light rounded border">
+                    <div class="text-muted small mb-1">Mã thể loại (ID)</div>
+                    <div class="fw-bold fs-5 text-dark">#@Model.CategoryId</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="p-3 bg-light rounded border">
+                    <div class="text-muted small mb-1">Tên thể loại</div>
+                    <div class="fw-bold fs-5 text-primary">@Model.CategoryName</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="p-3 bg-light rounded border">
+                    <div class="text-muted small mb-1">Thể loại cha</div>
+                    <div class="fw-semibold text-dark">
+                        @if (!string.IsNullOrWhiteSpace(parentName))
+                        {
+                            <span>@parentName (#@Model.ParentCategoryId)</span>
+                        }
+                        else if (Model.ParentCategoryId.HasValue)
+                        {
+                            <span>#@Model.ParentCategoryId</span>
+                        }
+                        else
+                        {
+                            <span class="text-muted">Thể loại gốc</span>
+                        }
+                    </div>
+                </div>
+            </div>
+            <div class="col-12">
+                <div class="p-3 bg-light rounded border">
+                    <div class="text-muted small mb-1">Mô tả chi tiết</div>
+                    <div class="text-dark">
+                        @(string.IsNullOrWhiteSpace(Model.Description) ? "Chưa có mô tả." : Model.Description)
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <hr class="my-4" />
+
+        <div class="d-flex justify-content-end gap-2">
+            <a asp-action="Edit" asp-route-id="@Model.CategoryId" class="btn btn-warning px-3 shadow-sm text-dark">
+                <i class="bi bi-pencil-square me-1"></i> Chỉnh sửa
+            </a>
+            <a asp-action="Index" class="btn btn-secondary px-3 shadow-sm">
+                <i class="bi bi-arrow-left-circle me-1"></i> Quay lại danh sách
+            </a>
+        </div>
+    </div>
+</div>

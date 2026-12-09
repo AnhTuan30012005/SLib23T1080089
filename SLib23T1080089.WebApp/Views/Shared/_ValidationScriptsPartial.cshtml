@@ -1,0 +1,47 @@
+<script>
+    (function () {
+        document.querySelectorAll('form').forEach(function (form) {
+            if (form.method.toLowerCase() !== 'post') return;
+
+            form.addEventListener('submit', function (event) {
+                let isValid = true;
+                const fields = form.querySelectorAll('input, textarea, select');
+
+                fields.forEach(function (field) {
+                    if (field.type === 'hidden' || field.disabled || field.readOnly) return;
+
+                    const msgSpan = form.querySelector('[data-valmsg-for="' + field.name + '"]');
+                    if (!field.checkValidity()) {
+                        isValid = false;
+                        field.classList.add('is-invalid');
+                        if (msgSpan && !msgSpan.textContent.trim()) {
+                            msgSpan.textContent = field.validationMessage;
+                        }
+                    } else {
+                        field.classList.remove('is-invalid');
+                        if (msgSpan) {
+                            msgSpan.textContent = '';
+                        }
+                    }
+                });
+
+                if (!isValid) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    const firstInvalid = form.querySelector('.is-invalid');
+                    if (firstInvalid) firstInvalid.focus();
+                }
+            });
+
+            form.querySelectorAll('input, textarea, select').forEach(function (field) {
+                field.addEventListener('input', function () {
+                    if (field.classList.contains('is-invalid') && field.checkValidity()) {
+                        field.classList.remove('is-invalid');
+                        const msgSpan = form.querySelector('[data-valmsg-for="' + field.name + '"]');
+                        if (msgSpan) msgSpan.textContent = '';
+                    }
+                });
+            });
+        });
+    })();
+</script>

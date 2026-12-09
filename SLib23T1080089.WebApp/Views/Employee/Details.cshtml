@@ -1,0 +1,33 @@
+@model SLib23T1080089.Models.Entities.Employee
+
+@{
+    ViewData["Title"] = "Chi tiết nhân viên";
+}
+
+<div class="card border shadow-sm">
+    <div class="card-body p-4">
+        <div class="d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom">
+            <h5 class="card-title text-secondary mb-0 fw-semibold">
+                <i class="bi bi-person-badge-fill me-2"></i>Hồ sơ nhân viên: @Model.FullName
+            </h5>
+            <span class="badge @(Model.IsWorking ? "bg-success-subtle text-success border border-success-subtle" : "bg-secondary-subtle text-secondary border border-secondary-subtle") px-3 py-2 rounded-pill">
+                @(Model.IsWorking ? "Đang làm việc" : "Đã nghỉ việc")
+            </span>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-md-4"><div class="p-3 bg-light rounded border"><div class="text-muted small">Mã nhân viên</div><div class="fw-bold">#@Model.EmployeeId</div></div></div>
+            <div class="col-md-4"><div class="p-3 bg-light rounded border"><div class="text-muted small">Họ và tên</div><div class="fw-bold text-primary">@Model.FullName</div></div></div>
+            <div class="col-md-4"><div class="p-3 bg-light rounded border"><div class="text-muted small">Ngày sinh</div><div>@(Model.DateOfBirth?.ToString("dd/MM/yyyy") ?? "—")</div></div></div>
+            <div class="col-md-6"><div class="p-3 bg-light rounded border"><div class="text-muted small">Email</div><div>@Model.Email</div></div></div>
+            <div class="col-md-6"><div class="p-3 bg-light rounded border"><div class="text-muted small">Điện thoại</div><div>@(Model.Phone ?? "—")</div></div></div>
+            <div class="col-12"><div class="p-3 bg-light rounded border"><div class="text-muted small">Địa chỉ</div><div>@(Model.Address ?? "—")</div></div></div>
+        </div>
+
+        <hr class="my-4" />
+        <div class="d-flex justify-content-end gap-2">
+            <a asp-action="Edit" asp-route-id="@Model.EmployeeId" class="btn btn-warning px-3 text-dark shadow-sm"><i class="bi bi-pencil-square me-1"></i> Chỉnh sửa</a>
+            <a asp-action="Index" class="btn btn-secondary px-3 shadow-sm"><i class="bi bi-arrow-left-circle me-1"></i> Quay lại</a>
+        </div>
+    </div>
+</div>

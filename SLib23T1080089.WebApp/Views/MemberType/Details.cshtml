@@ -1,0 +1,63 @@
+@model SLib23T1080089.Models.Entities.MemberType
+
+@{
+    ViewData["Title"] = "Chi tiết loại độc giả";
+}
+
+<div class="card border shadow-sm">
+    <div class="card-body p-4">
+        <div class="d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom">
+            <h5 class="card-title text-secondary mb-0 fw-semibold">
+                <i class="bi bi-card-checklist me-2"></i>Thông tin chi tiết: @Model.TypeName
+            </h5>
+            <span class="badge @(Model.IsActive ? "bg-success-subtle text-success border border-success-subtle" : "bg-secondary-subtle text-secondary border border-secondary-subtle") px-3 py-2 rounded-pill">
+                <i class="bi @(Model.IsActive ? "bi-check-circle" : "bi-x-circle") me-1"></i>
+                @(Model.IsActive ? "Đang áp dụng" : "Ngừng áp dụng")
+            </span>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-md-6">
+                <div class="p-3 bg-light rounded border">
+                    <div class="text-muted small mb-1">Mã loại độc giả (ID)</div>
+                    <div class="fw-bold fs-5 text-dark">#@Model.MemberTypeId</div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="p-3 bg-light rounded border">
+                    <div class="text-muted small mb-1">Tên loại độc giả</div>
+                    <div class="fw-bold fs-5 text-primary">@Model.TypeName</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="p-3 bg-light rounded border">
+                    <div class="text-muted small mb-1">Số sách mượn tối đa</div>
+                    <div class="fw-bold fs-5 text-dark">@Model.MaxActiveLoans quyển</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="p-3 bg-light rounded border">
+                    <div class="text-muted small mb-1">Thời hạn mượn mặc định</div>
+                    <div class="fw-bold fs-5 text-dark">@Model.LoanPeriodDays ngày</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="p-3 bg-light rounded border">
+                    <div class="text-muted small mb-1">Số lần gia hạn tối đa</div>
+                    <div class="fw-bold fs-5 text-dark">@Model.MaxRenewals lần</div>
+                </div>
+            </div>
+        </div>
+
+        <hr class="my-4" />
+
+        <div class="d-flex justify-content-end gap-2">
+            <a asp-action="Edit" asp-route-id="@Model.MemberTypeId" class="btn btn-warning px-3 shadow-sm text-dark">
+                <i class="bi bi-pencil-square me-1"></i> Chỉnh sửa
+            </a>
+            <a asp-action="Index" class="btn btn-secondary px-3 shadow-sm">
+                <i class="bi bi-arrow-left-circle me-1"></i> Quay lại danh sách
+            </a>
+        </div>
+    </div>
+</div>

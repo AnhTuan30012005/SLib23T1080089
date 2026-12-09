@@ -1,0 +1,103 @@
+@{
+    ViewData["Title"] = "Lập phiếu mượn sách";
+    var members = ViewBag.Members as List<SLib23T1080089.Models.Entities.Member> ?? [];
+    var employees = ViewBag.Employees as List<SLib23T1080089.Models.Entities.Employee> ?? [];
+    var availableCopies = ViewBag.AvailableCopies as List<SLib23T1080089.Models.Entities.BookCopy> ?? [];
+    var bookTitles = ViewBag.BookTitles as Dictionary<int, string> ?? [];
+    int selectedMemberId = ViewBag.SelectedMemberId ?? 0;
+    int? selectedEmployeeId = ViewBag.SelectedEmployeeId as int?;
+    var selectedBookCopyIds = ViewBag.SelectedBookCopyIds as List<int> ?? [];
+    string selectedDueDate = ViewBag.SelectedDueDate as string ?? "";
+    string notesValue = ViewBag.Notes as string ?? "";
+}
+
+<div class="card border shadow-sm">
+    <div class="card-body p-4">
+        <div class="d-flex align-items-center mb-3 pb-2 border-bottom">
+            <h5 class="card-title text-secondary mb-0 fw-semibold">
+                <i class="bi bi-journal-plus me-2"></i>Thông tin phiếu mượn mới
+            </h5>
+        </div>
+
+        @if (TempData["ErrorMessage"] != null)
+        {
+            <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+                <i class="bi bi-exclamation-triangle-fill me-2"></i> @TempData["ErrorMessage"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        }
+
+        <form asp-action="Create" method="post">
+            @Html.AntiForgeryToken()
+
+            <div class="row g-3 mb-3">
+                <div class="col-md-5">
+                    <label class="form-label">Độc giả mượn sách <span class="text-danger">*</span></label>
+                    <select name="memberId" class="form-select" required>
+                        <option value="">-- Chọn độc giả đang hoạt động --</option>
+                        @foreach (var m in members)
+                        {
+                            <option value="@m.MemberId" selected="@(selectedMemberId == m.MemberId)">@m.MemberCode - @m.FullName</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Nhân viên lập phiếu</label>
+                    <select name="employeeId" class="form-select">
+                        <option value="">-- Chọn nhân viên (tùy chọn) --</option>
+                        @foreach (var e in employees)
+                        {
+                            <option value="@e.EmployeeId" selected="@(selectedEmployeeId == e.EmployeeId)">@e.FullName (@e.Email)</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Hạn trả tùy chỉnh (để trống = theo loại thẻ)</label>
+                    <input type="date" name="dueDate" class="form-control" min="@DateTime.Today.ToString("yyyy-MM-dd")" value="@selectedDueDate" />
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Chọn bản sao sách sẵn sàng trong kho <span class="text-danger">*</span></label>
+                @if (availableCopies.Any())
+                {
+                    <div class="border rounded p-3 bg-light" style="max-height: 280px; overflow-y: auto;">
+                        @foreach (var copy in availableCopies)
+                        {
+                            var title = bookTitles.TryGetValue(copy.BookId, out var t) ? t : $"Đầu sách #{copy.BookId}";
+                            <div class="form-check mb-2">
+                                <input class="form-check-input" type="checkbox" name="bookCopyIds" value="@copy.BookCopyId" id="copy_@copy.BookCopyId" checked="@(selectedBookCopyIds.Contains(copy.BookCopyId))" />
+                                <label class="form-check-label" for="copy_@copy.BookCopyId">
+                                    <span class="badge bg-white text-primary border font-monospace me-1">@copy.Barcode</span>
+                                    <strong>@title</strong>
+                                    <small class="text-muted">(@copy.CopyCondition)</small>
+                                </label>
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="alert alert-warning mb-0">
+                        <i class="bi bi-exclamation-circle me-1"></i>
+                        Hiện chưa có bản sao sách nào ở trạng thái <strong>Available</strong>. Hãy vào <a asp-controller="Book" asp-action="Index">Quản lý sách</a> để nhập thêm bản sao vào kho trước.
+                    </div>
+                }
+            </div>
+
+            <div class="mb-4">
+                <label class="form-label">Ghi chú phiếu mượn</label>
+                <textarea name="notes" class="form-control" rows="2" maxlength="500" placeholder="Ghi chú thêm (nếu có)...">@notesValue</textarea>
+            </div>
+
+            <div class="d-flex justify-content-end gap-2 pt-2">
+                <button type="submit" class="btn btn-primary px-3 shadow-sm" @(availableCopies.Any() ? "" : "disabled")>
+                    <i class="bi bi-floppy me-1"></i> Xác nhận lập phiếu mượn
+                </button>
+                <a asp-action="Index" class="btn btn-secondary px-3 shadow-sm">
+                    <i class="bi bi-arrow-left-circle me-1"></i> Bỏ qua
+                </a>
+            </div>
+        </form>
+    </div>
+</div>

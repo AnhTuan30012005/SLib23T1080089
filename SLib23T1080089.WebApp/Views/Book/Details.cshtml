@@ -1,0 +1,965 @@
+@model SLib23T1080089.Models.Entities.Book
+
+@{
+    ViewData["Title"] = "Chi tiết đầu sách & Quản lý bản sao";
+    var publisherNames = ViewBag.PublisherNames as Dictionary<int, string> ?? [];
+    var languageNames = ViewBag.LanguageNames as Dictionary<int, string> ?? [];
+    var authorNames = ViewBag.AuthorNames as Dictionary<int, string> ?? [];
+    var categoryNames = ViewBag.CategoryNames as Dictionary<int, string> ?? [];
+    var selectedAuthorIds = ViewBag.SelectedAuthorIds as List<int> ?? [];
+    var selectedCategoryIds = ViewBag.SelectedCategoryIds as List<int> ?? [];
+    var copies = ViewBag.BookCopies as List<SLib23T1080089.Models.Entities.BookCopy> ?? [];
+    var locations = ViewBag.Locations as List<SLib23T1080089.Models.Entities.Location> ?? [];
+    var locationNames = ViewBag.LocationNames as Dictionary<int, string> ?? [];
+    var inUseCopyIds = ViewBag.InUseCopyIds as HashSet<int> ?? [];
+
+    int totalCopiesCount = ViewBag.TotalCopiesCount ?? copies.Count;
+    int availableCopiesCount = ViewBag.AvailableCopiesCount ?? 0;
+    int onLoanCopiesCount = ViewBag.OnLoanCopiesCount ?? 0;
+    int otherCopiesCount = ViewBag.OtherCopiesCount ?? 0;
+
+    string? copySearch = ViewBag.CopySearch as string;
+    int? copyLocationId = ViewBag.CopyLocationId as int?;
+    string? copyStatus = ViewBag.CopyStatus as string;
+    string? copyCondition = ViewBag.CopyCondition as string;
+    bool hasCopyFilter = !string.IsNullOrWhiteSpace(copySearch)
+        || (copyLocationId.HasValue && copyLocationId.Value > 0)
+        || !string.IsNullOrWhiteSpace(copyStatus)
+        || !string.IsNullOrWhiteSpace(copyCondition);
+}
+
+@section Style {
+    <style>
+        .barcode-label-card {
+            border: 1px dashed #94a3b8;
+            border-radius: 6px;
+            padding: 10px 12px;
+            background: #fff;
+            text-align: center;
+            break-inside: avoid;
+        }
+        .barcode-label-title {
+            font-size: 11px;
+            font-weight: 600;
+            color: #1e293b;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-bottom: 4px;
+        }
+        .barcode-label-code {
+            font-family: monospace;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            margin-top: 2px;
+        }
+        .barcode-label-meta {
+            font-size: 10px;
+            color: #64748b;
+        }
+        @@media print {
+            body * {
+                visibility: hidden !important;
+            }
+            #barcodePrintArea, #barcodePrintArea * {
+                visibility: visible !important;
+            }
+            #barcodePrintArea {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                padding: 12px;
+            }
+        }
+    </style>
+}
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+        <i class="bi bi-check-circle-fill me-2"></i> @TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+        <i class="bi bi-exclamation-triangle-fill me-2"></i> @TempData["ErrorMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<!-- Thông tin đầu sách -->
+<div class="card border shadow-sm mb-3">
+    <div class="card-body p-4">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 pb-2 border-bottom">
+            <div>
+                <h5 class="card-title float-none text-primary mb-0 fw-bold">
+                    <i class="bi bi-book-fill me-2"></i>@Model.Title
+                </h5>
+                @if (!string.IsNullOrWhiteSpace(Model.Subtitle))
+                {
+                    <div class="text-muted small mt-1">@Model.Subtitle</div>
+                }
+            </div>
+            <div class="d-flex gap-2">
+                <a asp-action="Edit" asp-route-id="@Model.BookId" class="btn btn-sm btn-warning text-dark shadow-sm">
+                    <i class="bi bi-pencil-square me-1"></i> Sửa đầu sách
+                </a>
+                <a asp-action="Index" class="btn btn-sm btn-secondary shadow-sm">
+                    <i class="bi bi-arrow-left-circle me-1"></i> Danh sách
+                </a>
+            </div>
+        </div>
+
+        <div class="d-flex flex-column flex-md-row gap-4">
+            <div class="flex-shrink-0 text-center">
+                @if (!string.IsNullOrWhiteSpace(Model.CoverImagePath))
+                {
+                    <img src="@Model.CoverImagePath" alt="Ảnh bìa @Model.Title" class="rounded border shadow-sm" style="width: 112px; height: 156px; object-fit: cover;" />
+                }
+                else
+                {
+                    <div class="rounded border bg-light d-flex flex-column align-items-center justify-content-center text-muted" style="width: 112px; height: 156px;">
+                        <i class="bi bi-book fs-2 opacity-50"></i>
+                        <small class="mt-1" style="font-size: 11px;">Chưa có bìa</small>
+                    </div>
+                }
+            </div>
+
+            <div class="flex-grow-1">
+                <div class="row g-2 small">
+                    <div class="col-md-3"><strong>Mã sách:</strong> #@Model.BookId</div>
+                    <div class="col-md-3"><strong>ISBN (Mã bìa NXB):</strong> <span class="font-monospace">@(Model.ISBN ?? "—")</span></div>
+                    <div class="col-md-3"><strong>Nhà xuất bản:</strong> @(Model.PublisherId.HasValue && publisherNames.TryGetValue(Model.PublisherId.Value, out var pub) ? pub : "—")</div>
+                    <div class="col-md-3"><strong>Ngôn ngữ:</strong> @(Model.LanguageId.HasValue && languageNames.TryGetValue(Model.LanguageId.Value, out var lang) ? lang : "—")</div>
+                    <div class="col-md-3"><strong>Năm XB:</strong> @(Model.PublicationYear?.ToString() ?? "—")</div>
+                    <div class="col-md-3"><strong>Tái bản:</strong> @(Model.Edition ?? "—")</div>
+                    <div class="col-md-3"><strong>Số trang:</strong> @(Model.PageCount?.ToString() ?? "—")</div>
+                    <div class="col-md-3">
+                        <strong>Trạng thái đầu sách:</strong>
+                        <span class="badge @(Model.IsActive ? "bg-success-subtle text-success" : "bg-secondary-subtle text-secondary")">
+                            @(Model.IsActive ? "Đang hoạt động" : "Ngừng hoạt động")
+                        </span>
+                    </div>
+                    <div class="col-md-6">
+                        <strong>Tác giả:</strong>
+                        @if (selectedAuthorIds.Any())
+                        {
+                            foreach (var aid in selectedAuthorIds)
+                            {
+                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle me-1">
+                                    @(authorNames.TryGetValue(aid, out var an) ? an : $"#{aid}")
+                                </span>
+                            }
+                        }
+                        else
+                        {
+                            <span class="text-muted">Chưa gán</span>
+                        }
+                    </div>
+                    <div class="col-md-6">
+                        <strong>Thể loại:</strong>
+                        @if (selectedCategoryIds.Any())
+                        {
+                            foreach (var cid in selectedCategoryIds)
+                            {
+                                <span class="badge bg-info-subtle text-info border border-info-subtle me-1">
+                                    @(categoryNames.TryGetValue(cid, out var cn) ? cn : $"#{cid}")
+                                </span>
+                            }
+                        }
+                        else
+                        {
+                            <span class="text-muted">Chưa gán</span>
+                        }
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(Model.Description))
+                    {
+                        <div class="col-12 mt-2">
+                            <div class="p-2 bg-light rounded border">@Model.Description</div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Thống kê nhanh kho bản sao -->
+<div class="row g-3 mb-3">
+    <div class="col-6 col-md-3">
+        <div class="card border-0 shadow-sm bg-light">
+            <div class="card-body py-2 px-3 d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="text-muted small">Tổng bản sao</div>
+                    <div class="fs-4 fw-bold text-primary">@totalCopiesCount</div>
+                </div>
+                <i class="bi bi-layers fs-2 text-primary opacity-50"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card border-0 shadow-sm bg-success-subtle">
+            <div class="card-body py-2 px-3 d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="text-success small">Sẵn sàng cho mượn</div>
+                    <div class="fs-4 fw-bold text-success">@availableCopiesCount</div>
+                </div>
+                <i class="bi bi-check-circle fs-2 text-success opacity-50"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card border-0 shadow-sm bg-warning-subtle">
+            <div class="card-body py-2 px-3 d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="text-warning-emphasis small">Đang được mượn</div>
+                    <div class="fs-4 fw-bold text-warning-emphasis">@onLoanCopiesCount</div>
+                </div>
+                <i class="bi bi-journal-arrow-up fs-2 text-warning opacity-75"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card border-0 shadow-sm bg-secondary-subtle">
+            <div class="card-body py-2 px-3 d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="text-secondary small">Đặt giữ / Mất / Thanh lý</div>
+                    <div class="fs-4 fw-bold text-secondary">@otherCopiesCount</div>
+                </div>
+                <i class="bi bi-archive fs-2 text-secondary opacity-50"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quản lý Bản sao vật lý (BookCopies) -->
+<div class="card border shadow-sm">
+    <div class="card-header bg-primary text-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h5 class="card-title mb-0">
+            <i class="bi bi-upc-scan me-2"></i> Kho Bản Sao Vật Lý (BookCopies)
+        </h5>
+        <span class="badge bg-light text-primary fw-semibold">
+            Đang hiển thị: @copies.Count / @totalCopiesCount bản
+        </span>
+    </div>
+
+    <div class="card-body p-4">
+        <!-- 1. Form nhập lô bản sao mới (Tự sinh mã vạch trên Server) -->
+        <form asp-action="AddCopies" method="post" class="bg-light p-3 rounded border mb-4">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="bookId" value="@Model.BookId" />
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                <h6 class="fw-bold text-secondary mb-0">
+                    <i class="bi bi-plus-circle me-1"></i> Nhập kho bản sao mới
+                </h6>
+                <span class="badge bg-info-subtle text-info border border-info-subtle">
+                    <i class="bi bi-upc me-1"></i> Mã vạch tự sinh duy nhất: <span class="font-monospace">@($"BC-{Model.BookId:D4}-xxxx")</span> (không nhập tay)
+                </span>
+            </div>
+
+            <div class="row g-2 align-items-end">
+                <div class="col-6 col-md-2">
+                    <label class="form-label small mb-1">Số lượng nhập <span class="text-danger">*</span></label>
+                    <input type="number" name="quantity" class="form-control form-control-sm" value="1" min="1" max="100" required />
+                </div>
+                <div class="col-6 col-md-3">
+                    <label class="form-label small mb-1">Vị trí kệ</label>
+                    <select name="locationId" class="form-select form-select-sm">
+                        <option value="">-- Chọn vị trí --</option>
+                        @foreach (var loc in locations)
+                        {
+                            <option value="@loc.LocationId">@loc.LocationCode - @loc.LocationName</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-6 col-md-2">
+                    <label class="form-label small mb-1">Tình trạng</label>
+                    <select name="copyCondition" class="form-select form-select-sm">
+                        <option value="New">Mới (New)</option>
+                        <option value="Good" selected>Tốt (Good)</option>
+                        <option value="Fair">Trung bình (Fair)</option>
+                        <option value="Damaged">Hư hỏng (Damaged)</option>
+                    </select>
+                </div>
+                <div class="col-6 col-md-2">
+                    <label class="form-label small mb-1">Ngày nhập</label>
+                    <input type="date" name="acquisitionDate" class="form-control form-control-sm" value="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                </div>
+                <div class="col-6 col-md-1">
+                    <label class="form-label small mb-1">Giá (VNĐ)</label>
+                    <input type="number" name="acquisitionPrice" min="0" step="1000" class="form-control form-control-sm" placeholder="0" />
+                </div>
+                <div class="col-6 col-md-2">
+                    <button type="submit" class="btn btn-sm btn-success w-100 shadow-sm">
+                        <i class="bi bi-upc-scan me-1"></i> Nhập & Sinh mã
+                    </button>
+                </div>
+                <div class="col-12">
+                    <input type="text" name="notes" class="form-control form-control-sm" placeholder="Ghi chú chung cho đợt nhập kho (nếu có)..." maxlength="300" />
+                </div>
+            </div>
+        </form>
+
+        <!-- 2. Bộ lọc tìm kiếm bản sao -->
+        <form asp-action="Details" asp-route-id="@Model.BookId" method="get" class="mb-3">
+            <div class="row g-2 align-items-end">
+                <div class="col-12 col-md-4">
+                    <label class="form-label small text-muted mb-1">Tìm theo mã vạch / ghi chú</label>
+                    <input type="text" name="copySearch" value="@copySearch" class="form-control form-control-sm" placeholder="Nhập mã Barcode hoặc ghi chú..." />
+                </div>
+                <div class="col-6 col-md-3">
+                    <label class="form-label small text-muted mb-1">Vị trí kệ</label>
+                    <select name="copyLocationId" class="form-select form-select-sm">
+                        <option value="">-- Tất cả kệ --</option>
+                        @foreach (var loc in locations)
+                        {
+                            <option value="@loc.LocationId" selected="@(copyLocationId == loc.LocationId)">@loc.LocationCode - @loc.LocationName</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-6 col-md-2">
+                    <label class="form-label small text-muted mb-1">Trạng thái</label>
+                    <select name="copyStatus" class="form-select form-select-sm">
+                        <option value="">-- Tất cả --</option>
+                        <option value="Available" selected="@(copyStatus == "Available")">Sẵn sàng (Available)</option>
+                        <option value="OnLoan" selected="@(copyStatus == "OnLoan")">Đang mượn (OnLoan)</option>
+                        <option value="Reserved" selected="@(copyStatus == "Reserved")">Đặt giữ (Reserved)</option>
+                        <option value="Lost" selected="@(copyStatus == "Lost")">Báo mất (Lost)</option>
+                        <option value="Withdrawn" selected="@(copyStatus == "Withdrawn")">Thanh lý (Withdrawn)</option>
+                    </select>
+                </div>
+                <div class="col-6 col-md-2">
+                    <label class="form-label small text-muted mb-1">Tình trạng</label>
+                    <select name="copyCondition" class="form-select form-select-sm">
+                        <option value="">-- Tất cả --</option>
+                        <option value="New" selected="@(copyCondition == "New")">Mới (New)</option>
+                        <option value="Good" selected="@(copyCondition == "Good")">Tốt (Good)</option>
+                        <option value="Fair" selected="@(copyCondition == "Fair")">Trung bình (Fair)</option>
+                        <option value="Damaged" selected="@(copyCondition == "Damaged")">Hư hỏng (Damaged)</option>
+                    </select>
+                </div>
+                <div class="col-6 col-md-1 d-flex gap-1">
+                    <button type="submit" class="btn btn-sm btn-primary w-100" title="Lọc bản sao">
+                        <i class="bi bi-funnel"></i>
+                    </button>
+                    @if (hasCopyFilter)
+                    {
+                        <a asp-action="Details" asp-route-id="@Model.BookId" class="btn btn-sm btn-outline-secondary" title="Xóa lọc">
+                            <i class="bi bi-x-lg"></i>
+                        </a>
+                    }
+                </div>
+            </div>
+        </form>
+
+        <!-- 3. Thanh Thao tác hàng loạt (Bulk Operations) -->
+        <form id="bulkCopyForm" asp-action="BulkCopyAction" method="post" class="border rounded bg-body-tertiary p-2 mb-3">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="bookId" value="@Model.BookId" />
+            <input type="hidden" name="bulkAction" id="bulkActionInput" value="" />
+            <div id="bulkSelectedIdsContainer"></div>
+
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <span class="badge bg-dark" id="bulkSelectedCountBadge">Đã chọn: 0 bản sao</span>
+                    <button type="button" id="btnInvertSelection" class="btn btn-sm btn-outline-dark py-0 px-2" title="Đảo ngược lựa chọn: tick tất cả cuốn chưa chọn và bỏ cuốn đang chọn">
+                        <i class="bi bi-arrow-left-right me-1"></i> Đảo chọn
+                    </button>
+                    <small class="text-muted d-none d-xl-inline">Giữ Shift + Click để chọn nhanh cả đoạn</small>
+                </div>
+
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <!-- Chuyển vị trí hàng loạt -->
+                    <div class="input-group input-group-sm" style="width: auto;">
+                        <select name="bulkLocationId" id="bulkLocationSelect" class="form-select form-select-sm">
+                            <option value="">-- Chuyển đến kệ --</option>
+                            <option value="0">Bỏ xếp kệ (Chưa xếp)</option>
+                            @foreach (var loc in locations)
+                            {
+                                <option value="@loc.LocationId">@loc.LocationCode - @loc.LocationName</option>
+                            }
+                        </select>
+                        <button type="button" class="btn btn-outline-primary bulk-trigger" data-action="moveLocation" disabled>
+                            <i class="bi bi-geo-alt me-1"></i> Chuyển kệ
+                        </button>
+                    </div>
+
+                    <!-- Đổi trạng thái hàng loạt -->
+                    <div class="input-group input-group-sm" style="width: auto;">
+                        <select name="bulkStatus" id="bulkStatusSelect" class="form-select form-select-sm">
+                            <option value="">-- Đổi trạng thái --</option>
+                            <option value="Available">Sẵn sàng (Available)</option>
+                            <option value="Reserved">Đặt giữ (Reserved)</option>
+                            <option value="Lost">Báo mất (Lost)</option>
+                            <option value="Withdrawn">Thanh lý (Withdrawn)</option>
+                        </select>
+                        <button type="button" class="btn btn-outline-warning text-dark bulk-trigger" data-action="changeStatus" disabled>
+                            <i class="bi bi-arrow-repeat me-1"></i> Đổi TT
+                        </button>
+                    </div>
+
+                    <!-- Đổi tình trạng vật lý hàng loạt -->
+                    <div class="input-group input-group-sm" style="width: auto;">
+                        <select name="bulkCondition" id="bulkConditionSelect" class="form-select form-select-sm">
+                            <option value="">-- Tình trạng --</option>
+                            <option value="New">Mới (New)</option>
+                            <option value="Good">Tốt (Good)</option>
+                            <option value="Fair">Trung bình (Fair)</option>
+                            <option value="Damaged">Hư hỏng (Damaged)</option>
+                        </select>
+                        <button type="button" class="btn btn-outline-secondary bulk-trigger" data-action="changeCondition" disabled>
+                            Đổi
+                        </button>
+                    </div>
+
+                    <!-- In tem mã vạch hàng loạt -->
+                    <button type="button" id="btnBulkPrintBarcodes" class="btn btn-sm btn-outline-info text-dark bulk-need-selection" disabled>
+                        <i class="bi bi-printer me-1"></i> In tem mã vạch
+                    </button>
+
+                    <!-- Xóa hàng loạt -->
+                    <button type="button" class="btn btn-sm btn-outline-danger bulk-trigger" data-action="delete" disabled>
+                        <i class="bi bi-trash me-1"></i> Xóa chọn
+                    </button>
+                </div>
+            </div>
+        </form>
+
+        <!-- 4. Bảng danh sách bản sao -->
+        <div class="table-responsive">
+            <table class="table table-hover table-striped align-middle mb-0">
+                <thead class="table-light border-bottom text-nowrap">
+                    <tr>
+                        <th style="width: 36px;" class="text-center">
+                            <input type="checkbox" id="selectAllCopies" class="form-check-input" title="Chọn tất cả bản sao đang hiển thị" />
+                        </th>
+                        <th>Mã vạch (Barcode thư viện)</th>
+                        <th>Vị trí lưu trữ</th>
+                        <th class="text-center">Ngày nhập</th>
+                        <th class="text-center">Tình trạng</th>
+                        <th class="text-center">Trạng thái</th>
+                        <th class="text-end">Giá nhập</th>
+                        <th>Ghi chú</th>
+                        <th class="text-center" style="width: 210px;">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (copies.Any())
+                    {
+                        foreach (var copy in copies)
+                        {
+                            bool isOnLoan = copy.CopyStatus == "OnLoan";
+                            bool hasLoanHistory = inUseCopyIds.Contains(copy.BookCopyId);
+                            string locLabel = copy.LocationId.HasValue && locationNames.TryGetValue(copy.LocationId.Value, out var ln) ? ln : "Chưa xếp kệ";
+
+                            var statusBadge = copy.CopyStatus switch
+                            {
+                                "Available" => ("bg-success-subtle text-success border-success-subtle", "Sẵn sàng (Available)"),
+                                "OnLoan" => ("bg-warning-subtle text-warning-emphasis border-warning-subtle", "Đang mượn (OnLoan)"),
+                                "Reserved" => ("bg-info-subtle text-info-emphasis border-info-subtle", "Đặt giữ (Reserved)"),
+                                "Lost" => ("bg-danger-subtle text-danger border-danger-subtle", "Báo mất (Lost)"),
+                                "Withdrawn" => ("bg-secondary-subtle text-secondary border-secondary-subtle", "Thanh lý (Withdrawn)"),
+                                _ => ("bg-secondary-subtle text-secondary border-secondary-subtle", copy.CopyStatus)
+                            };
+
+                            var condLabel = copy.CopyCondition switch
+                            {
+                                "New" => "Mới (New)",
+                                "Good" => "Tốt (Good)",
+                                "Fair" => "Trung bình (Fair)",
+                                "Damaged" => "Hư hỏng (Damaged)",
+                                _ => copy.CopyCondition
+                            };
+
+                            <tr>
+                                <td class="text-center">
+                                    <input type="checkbox"
+                                           class="form-check-input copy-checkbox"
+                                           value="@copy.BookCopyId"
+                                           data-barcode="@copy.Barcode"
+                                           data-location="@locLabel" />
+                                </td>
+                                <td class="text-nowrap">
+                                    <span class="font-monospace fw-bold text-primary">@copy.Barcode</span>
+                                </td>
+                                <td class="small">@locLabel</td>
+                                <td class="text-center small text-nowrap">
+                                    @(copy.AcquisitionDate.HasValue ? copy.AcquisitionDate.Value.ToString("dd/MM/yyyy") : "—")
+                                </td>
+                                <td class="text-center small text-nowrap">@condLabel</td>
+                                <td class="text-center text-nowrap">
+                                    <span class="badge border rounded-pill px-2 py-1 @statusBadge.Item1">@statusBadge.Item2</span>
+                                </td>
+                                <td class="text-end text-nowrap small">
+                                    @(copy.AcquisitionPrice.HasValue ? $"{copy.AcquisitionPrice.Value:N0} ₫" : "—")
+                                </td>
+                                <td class="small text-muted" style="max-width: 180px;">
+                                    @(string.IsNullOrWhiteSpace(copy.Notes) ? "—" : copy.Notes)
+                                </td>
+                                <td class="text-center text-nowrap">
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-warning text-dark btn-edit-copy me-1"
+                                            title="Cập nhật vị trí, tình trạng, trạng thái"
+                                            data-copy-id="@copy.BookCopyId"
+                                            data-barcode="@copy.Barcode"
+                                            data-location-id="@(copy.LocationId?.ToString() ?? "")"
+                                            data-condition="@copy.CopyCondition"
+                                            data-status="@copy.CopyStatus"
+                                            data-date="@(copy.AcquisitionDate?.ToString("yyyy-MM-dd") ?? "")"
+                                            data-price="@(copy.AcquisitionPrice?.ToString("0") ?? "")"
+                                            data-notes="@(copy.Notes ?? "")">
+                                        <i class="bi bi-pencil-square"></i>
+                                    </button>
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-primary btn-copy-history me-1"
+                                            title="Xem lịch sử mượn trả của bản sao này"
+                                            data-copy-id="@copy.BookCopyId">
+                                        <i class="bi bi-clock-history"></i>
+                                    </button>
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-info text-dark btn-print-single-barcode me-1"
+                                            title="Xem & In tem mã vạch Code128"
+                                            data-barcode="@copy.Barcode"
+                                            data-location="@locLabel">
+                                        <i class="bi bi-upc"></i>
+                                    </button>
+                                    <form asp-action="DeleteCopy" method="post" class="d-inline"
+                                          onsubmit="return confirm('Xác nhận xóa bản sao @copy.Barcode khỏi kho?');">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="bookCopyId" value="@copy.BookCopyId" />
+                                        <input type="hidden" name="bookId" value="@Model.BookId" />
+                                        <button type="submit"
+                                                class="btn btn-sm btn-outline-danger"
+                                                title="@(isOnLoan || hasLoanHistory ? "Không thể xóa vì đang mượn hoặc đã có lịch sử mượn trả" : "Xóa bản sao")"
+                                                @(isOnLoan || hasLoanHistory ? "disabled" : "")>
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="9" class="text-center py-4 text-muted">
+                                @(hasCopyFilter
+                                    ? "Không có bản sao nào khớp bộ lọc hiện tại."
+                                    : "Chưa có bản sao vật lý nào. Hãy nhập số lượng và bấm \"Nhập & Sinh mã\" ở trên.")
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Modal 1: Chỉnh sửa / Cập nhật vòng đời bản sao -->
+<div class="modal fade" id="editCopyModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form asp-action="UpdateCopy" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="BookCopyId" id="editCopyId" />
+                <input type="hidden" name="BookId" value="@Model.BookId" />
+                <input type="hidden" name="Barcode" id="editCopyBarcodeHidden" />
+
+                <div class="modal-header bg-warning-subtle">
+                    <h6 class="modal-title fw-bold">
+                        <i class="bi bi-pencil-square me-1"></i> Cập nhật bản sao <span id="editCopyBarcodeLabel" class="font-monospace text-primary"></span>
+                    </h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="editCopyOnLoanAlert" class="alert alert-warning small py-2 d-none">
+                        <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                        Bản sao này đang ở trạng thái <strong>Đang mượn (OnLoan)</strong>, không thể đổi trạng thái lưu thông tại đây (hãy trả sách qua phân hệ Mượn/Trả).
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Vị trí kệ</label>
+                            <select name="LocationId" id="editCopyLocationId" class="form-select form-select-sm">
+                                <option value="">-- Chưa xếp kệ --</option>
+                                @foreach (var loc in locations)
+                                {
+                                    <option value="@loc.LocationId">@loc.LocationCode - @loc.LocationName</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Tình trạng vật lý</label>
+                            <select name="CopyCondition" id="editCopyCondition" class="form-select form-select-sm">
+                                <option value="New">Mới (New)</option>
+                                <option value="Good">Tốt (Good)</option>
+                                <option value="Fair">Trung bình (Fair)</option>
+                                <option value="Damaged">Hư hỏng (Damaged)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Trạng thái lưu thông</label>
+                            <select name="CopyStatus" id="editCopyStatusSelect" class="form-select form-select-sm">
+                                <option value="Available">Sẵn sàng (Available)</option>
+                                <option value="Reserved">Đặt giữ (Reserved)</option>
+                                <option value="Lost">Báo mất (Lost)</option>
+                                <option value="Withdrawn">Thanh lý (Withdrawn)</option>
+                                <option value="OnLoan" disabled>Đang mượn (OnLoan)</option>
+                            </select>
+                            <input type="hidden" id="editCopyStatusOnLoanHidden" disabled />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Ngày nhập</label>
+                            <input type="date" name="AcquisitionDate" id="editCopyDate" class="form-control form-control-sm" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Giá nhập (VNĐ)</label>
+                            <input type="number" name="AcquisitionPrice" id="editCopyPrice" min="0" step="1000" class="form-control form-control-sm" />
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-semibold">Ghi chú (hư hỏng, chữ ký, bảo quản...)</label>
+                            <textarea name="Notes" id="editCopyNotes" rows="2" class="form-control form-control-sm" maxlength="300"></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                    <button type="submit" class="btn btn-sm btn-primary">
+                        <i class="bi bi-floppy me-1"></i> Lưu thay đổi
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal 2: Lịch sử mượn trả của từng bản sao -->
+<div class="modal fade" id="copyHistoryModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h6 class="modal-title fw-bold">
+                    <i class="bi bi-clock-history me-1"></i> Lịch sử mượn trả bản sao <span id="historyBarcodeTitle" class="font-monospace"></span>
+                </h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="copyHistoryBody">
+                <div class="text-center py-4 text-muted">Đang tải lịch sử...</div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Đóng</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal 3: Xem & In tem nhãn mã vạch Code128 -->
+<div class="modal fade" id="barcodePrintModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-info-subtle">
+                <h6 class="modal-title fw-bold">
+                    <i class="bi bi-upc-scan me-1"></i> Xem & In tem nhãn mã vạch dán sách (Code128)
+                </h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="small text-muted mb-3">
+                    Tem nhãn dưới đây dùng để dán lên gáy/bìa cuốn sách vật lý nhằm phân biệt từng bản sao khi quét mượn/trả (khác với mã ISBN chung của đầu sách).
+                </p>
+                <div id="barcodePrintArea" class="row g-3"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                <button type="button" class="btn btn-sm btn-primary" onclick="window.print();">
+                    <i class="bi bi-printer me-1"></i> In tem nhãn
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            const bookTitle = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Title));
+
+            // --- 1. Checkbox & Bulk Selection ---
+            const selectAll = document.getElementById('selectAllCopies');
+            const checkboxes = Array.from(document.querySelectorAll('.copy-checkbox'));
+            const countBadge = document.getElementById('bulkSelectedCountBadge');
+            const bulkTriggers = Array.from(document.querySelectorAll('.bulk-trigger, .bulk-need-selection'));
+            const bulkForm = document.getElementById('bulkCopyForm');
+            const bulkActionInput = document.getElementById('bulkActionInput');
+            const bulkIdsContainer = document.getElementById('bulkSelectedIdsContainer');
+
+            function getSelectedCheckboxes() {
+                return checkboxes.filter(cb => cb.checked);
+            }
+
+            function refreshBulkState() {
+                const selected = getSelectedCheckboxes();
+                if (countBadge) countBadge.textContent = `Đã chọn: ${selected.length} bản sao`;
+                bulkTriggers.forEach(btn => btn.disabled = selected.length === 0);
+                if (selectAll && checkboxes.length > 0) {
+                    selectAll.checked = selected.length === checkboxes.length;
+                    selectAll.indeterminate = selected.length > 0 && selected.length < checkboxes.length;
+                }
+            }
+
+            selectAll?.addEventListener('change', function () {
+                checkboxes.forEach(cb => cb.checked = this.checked);
+                refreshBulkState();
+            });
+
+            document.getElementById('btnInvertSelection')?.addEventListener('click', function () {
+                checkboxes.forEach(cb => cb.checked = !cb.checked);
+                refreshBulkState();
+            });
+
+            let lastCheckedIndex = null;
+            checkboxes.forEach((cb, idx) => {
+                cb.addEventListener('click', function (e) {
+                    if (e.shiftKey && lastCheckedIndex !== null) {
+                        const start = Math.min(lastCheckedIndex, idx);
+                        const end = Math.max(lastCheckedIndex, idx);
+                        for (let i = start; i <= end; i++) {
+                            checkboxes[i].checked = this.checked;
+                        }
+                    }
+                    lastCheckedIndex = idx;
+                    refreshBulkState();
+                });
+                cb.addEventListener('change', refreshBulkState);
+            });
+            refreshBulkState();
+
+            document.querySelectorAll('.bulk-trigger').forEach(btn => {
+                btn.addEventListener('click', function () {
+                    const action = this.dataset.action;
+                    const selected = getSelectedCheckboxes();
+                    if (selected.length === 0) return;
+
+                    if (action === 'moveLocation' && !document.getElementById('bulkLocationSelect')?.value) {
+                        alert('Vui lòng chọn vị trí kệ cần chuyển đến.');
+                        return;
+                    }
+                    if (action === 'changeStatus' && !document.getElementById('bulkStatusSelect')?.value) {
+                        alert('Vui lòng chọn trạng thái cần cập nhật.');
+                        return;
+                    }
+                    if (action === 'changeCondition' && !document.getElementById('bulkConditionSelect')?.value) {
+                        alert('Vui lòng chọn tình trạng vật lý cần cập nhật.');
+                        return;
+                    }
+                    if (action === 'delete' && !confirm(`Xác nhận xóa ${selected.length} bản sao đã chọn? (Các bản sao đang mượn hoặc có lịch sử mượn trả sẽ được giữ lại an toàn.)`)) {
+                        return;
+                    }
+
+                    bulkActionInput.value = action;
+                    bulkIdsContainer.innerHTML = '';
+                    selected.forEach(cb => {
+                        const input = document.createElement('input');
+                        input.type = 'hidden';
+                        input.name = 'copyIds';
+                        input.value = cb.value;
+                        bulkIdsContainer.appendChild(input);
+                    });
+                    bulkForm.submit();
+                });
+            });
+
+            // --- 2. Edit Copy Modal ---
+            const editModalEl = document.getElementById('editCopyModal');
+            const editModal = editModalEl ? new bootstrap.Modal(editModalEl) : null;
+            const statusSelect = document.getElementById('editCopyStatusSelect');
+            const statusOnLoanHidden = document.getElementById('editCopyStatusOnLoanHidden');
+            const onLoanAlert = document.getElementById('editCopyOnLoanAlert');
+
+            document.querySelectorAll('.btn-edit-copy').forEach(btn => {
+                btn.addEventListener('click', function () {
+                    const d = this.dataset;
+                    document.getElementById('editCopyId').value = d.copyId || '';
+                    document.getElementById('editCopyBarcodeHidden').value = d.barcode || '';
+                    document.getElementById('editCopyBarcodeLabel').textContent = d.barcode || '';
+                    document.getElementById('editCopyLocationId').value = d.locationId || '';
+                    document.getElementById('editCopyCondition').value = d.condition || 'Good';
+                    document.getElementById('editCopyDate').value = d.date || '';
+                    document.getElementById('editCopyPrice').value = d.price || '';
+                    document.getElementById('editCopyNotes').value = d.notes || '';
+
+                    const isOnLoan = d.status === 'OnLoan';
+                    if (isOnLoan) {
+                        statusSelect.value = 'OnLoan';
+                        statusSelect.disabled = true;
+                        statusSelect.removeAttribute('name');
+                        statusOnLoanHidden.name = 'CopyStatus';
+                        statusOnLoanHidden.value = 'OnLoan';
+                        statusOnLoanHidden.disabled = false;
+                        onLoanAlert.classList.remove('d-none');
+                    } else {
+                        statusSelect.disabled = false;
+                        statusSelect.name = 'CopyStatus';
+                        statusSelect.value = d.status || 'Available';
+                        statusOnLoanHidden.removeAttribute('name');
+                        statusOnLoanHidden.disabled = true;
+                        onLoanAlert.classList.add('d-none');
+                    }
+
+                    editModal?.show();
+                });
+            });
+
+            // --- 3. Loan History Modal ---
+            const historyModalEl = document.getElementById('copyHistoryModal');
+            const historyModal = historyModalEl ? new bootstrap.Modal(historyModalEl) : null;
+            const historyTitle = document.getElementById('historyBarcodeTitle');
+            const historyBody = document.getElementById('copyHistoryBody');
+
+            function escapeHtml(str) {
+                return String(str ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+            }
+
+            document.querySelectorAll('.btn-copy-history').forEach(btn => {
+                btn.addEventListener('click', async function () {
+                    const copyId = this.dataset.copyId;
+                    historyTitle.textContent = '';
+                    historyBody.innerHTML = '<div class="text-center py-4 text-muted">Đang tải lịch sử mượn trả...</div>';
+                    historyModal?.show();
+
+                    try {
+                        const res = await fetch(`@Url.Action("CopyHistory", "Book")?bookCopyId=${encodeURIComponent(copyId)}`);
+                        const data = await res.json();
+                        if (!res.ok || !data.success) {
+                            historyBody.innerHTML = `<div class="alert alert-danger mb-0">${escapeHtml(data.message || 'Không tải được lịch sử.')}</div>`;
+                            return;
+                        }
+
+                        historyTitle.textContent = data.barcode;
+                        if (!data.history || data.history.length === 0) {
+                            historyBody.innerHTML = `<div class="text-center py-4 text-muted"><i class="bi bi-journal-x fs-2 d-block mb-2"></i>Bản sao <strong>${escapeHtml(data.barcode)}</strong> chưa từng được mượn.</div>`;
+                            return;
+                        }
+
+                        const rows = data.history.map(h => {
+                            const statusBadge = h.itemStatus === 'Borrowed'
+                                ? '<span class="badge bg-warning-subtle text-warning-emphasis">Đang mượn</span>'
+                                : h.itemStatus === 'Lost'
+                                    ? '<span class="badge bg-danger-subtle text-danger">Báo mất</span>'
+                                    : '<span class="badge bg-success-subtle text-success">Đã trả</span>';
+                            return `<tr>
+                                <td><a href="/Loan/Details/${h.loanId}" class="fw-semibold text-decoration-none font-monospace">${escapeHtml(h.loanCode)}</a></td>
+                                <td>${escapeHtml(h.memberName)} <small class="text-muted">(${escapeHtml(h.memberCode)})</small></td>
+                                <td class="small text-nowrap">${escapeHtml(h.borrowedAt)}</td>
+                                <td class="small text-nowrap">${escapeHtml(h.dueAt)}</td>
+                                <td class="small text-nowrap">${h.returnedAt ? escapeHtml(h.returnedAt) : '—'}</td>
+                                <td class="text-center">${statusBadge}</td>
+                                <td class="small">${escapeHtml(h.returnCondition || h.notes || '—')}</td>
+                            </tr>`;
+                        }).join('');
+
+                        historyBody.innerHTML = `
+                            <div class="table-responsive">
+                                <table class="table table-sm table-striped align-middle mb-0">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Mã phiếu</th>
+                                            <th>Bạn đọc</th>
+                                            <th>Ngày mượn</th>
+                                            <th>Hạn trả</th>
+                                            <th>Ngày trả</th>
+                                            <th class="text-center">Trạng thái</th>
+                                            <th>Ghi chú</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>${rows}</tbody>
+                                </table>
+                            </div>`;
+                    } catch {
+                        historyBody.innerHTML = '<div class="alert alert-danger mb-0">Lỗi kết nối khi tải lịch sử mượn trả.</div>';
+                    }
+                });
+            });
+
+            // --- 4. Pure JS Code128-B SVG Barcode Renderer & Print Modal ---
+            const CODE128_PATTERNS = [
+                '212222','222122','222221','121223','121322','131222','122213','122312','132212','221213',
+                '221312','231212','112232','122132','122231','113222','123122','123221','223211','221132',
+                '221231','213212','223112','312131','311222','321122','321221','312212','322112','322211',
+                '212123','212321','232121','111323','131123','131321','112313','132113','132311','211313',
+                '231113','231311','112133','112331','132131','113123','113321','133121','313121','211331',
+                '231131','213113','213311','213131','311123','311321','331121','312113','312311','332111',
+                '314111','221411','431111','111224','111422','121124','121421','141122','141221','112214',
+                '112412','122114','122411','142112','142211','241211','221114','413111','241112','134111',
+                '111242','121142','121241','114212','124112','124211','411212','421112','421211','212141',
+                '214121','412121','111143','111341','131141','114113','114311','411113','411311','113141',
+                '114131','311141','411131','211412','211214','211232','2331112'
+            ];
+
+            function buildCode128Svg(text) {
+                const codes = [104]; // Start Code B
+                let checksum = 104;
+                for (let i = 0; i < text.length; i++) {
+                    const charCode = text.charCodeAt(i);
+                    const val = (charCode >= 32 && charCode <= 126) ? charCode - 32 : 13; // '-' fallback
+                    codes.push(val);
+                    checksum += val * (i + 1);
+                }
+                codes.push(checksum % 103);
+                codes.push(106); // Stop
+
+                const pattern = codes.map(c => CODE128_PATTERNS[c]).join('');
+                let x = 0;
+                const rects = [];
+                for (let i = 0; i < pattern.length; i++) {
+                    const w = parseInt(pattern[i], 10);
+                    if (i % 2 === 0) {
+                        rects.push(`<rect x="${x}" y="0" width="${w}" height="38" fill="#000"/>`);
+                    }
+                    x += w;
+                }
+                return `<svg viewBox="0 0 ${x} 38" style="width:100%;max-width:220px;height:44px;" xmlns="http://www.w3.org/2000/svg">${rects.join('')}</svg>`;
+            }
+
+            const printModalEl = document.getElementById('barcodePrintModal');
+            const printModal = printModalEl ? new bootstrap.Modal(printModalEl) : null;
+            const printArea = document.getElementById('barcodePrintArea');
+
+            function openPrintModal(items) {
+                if (!items.length || !printArea) return;
+                printArea.innerHTML = items.map(item => `
+                    <div class="col-6 col-md-4">
+                        <div class="barcode-label-card">
+                            <div class="barcode-label-title" title="${escapeHtml(bookTitle)}">${escapeHtml(bookTitle)}</div>
+                            <div>${buildCode128Svg(item.barcode)}</div>
+                            <div class="barcode-label-code">${escapeHtml(item.barcode)}</div>
+                            <div class="barcode-label-meta">${escapeHtml(item.location)}</div>
+                        </div>
+                    </div>
+                `).join('');
+                printModal?.show();
+            }
+
+            document.querySelectorAll('.btn-print-single-barcode').forEach(btn => {
+                btn.addEventListener('click', function () {
+                    openPrintModal([{
+                        barcode: this.dataset.barcode,
+                        location: this.dataset.location || ''
+                    }]);
+                });
+            });
+
+            document.getElementById('btnBulkPrintBarcodes')?.addEventListener('click', function () {
+                const items = getSelectedCheckboxes().map(cb => ({
+                    barcode: cb.dataset.barcode,
+                    location: cb.dataset.location || ''
+                }));
+                openPrintModal(items);
+            });
+        })();
+    </script>
+}

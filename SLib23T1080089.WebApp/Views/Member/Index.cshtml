@@ -1,0 +1,134 @@
+@model IEnumerable<SLib23T1080089.Models.Entities.Member>
+
+@{
+    ViewData["Title"] = "Quản lý độc giả";
+    var typeNames = ViewBag.MemberTypeNames as Dictionary<int, string> ?? [];
+}
+
+<div class="container-fluid py-3">
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body p-3">
+            <div class="row g-2 align-items-center justify-content-between">
+                <div class="col-12 col-md-7 col-lg-5">
+                    <form asp-action="Index" method="get" class="d-flex">
+                        <div class="input-group">
+                            <input type="text"
+                                   name="searchTerm"
+                                   value="@ViewBag.SearchTerm"
+                                   class="form-control"
+                                   placeholder="Nhập mã thẻ, họ tên, SĐT hoặc email..."
+                                   aria-label="Tìm kiếm độc giả" />
+                            <button class="btn btn-primary px-3" type="submit">
+                                <i class="bi bi-search me-1"></i> Tìm kiếm
+                            </button>
+                            @if (!string.IsNullOrWhiteSpace(ViewBag.SearchTerm as string))
+                            {
+                                <a asp-action="Index" class="btn btn-outline-secondary" title="Xóa bộ lọc">
+                                    <i class="bi bi-x-lg"></i>
+                                </a>
+                            }
+                        </div>
+                    </form>
+                </div>
+
+                <div class="col-12 col-md-5 col-lg-auto text-md-end mt-2 mt-md-0">
+                    <a asp-action="Create" class="btn btn-success shadow-sm w-100 w-md-auto">
+                        <i class="bi bi-person-plus me-1"></i> Bổ sung độc giả
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i> @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i> @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-primary text-white py-3 d-flex justify-content-between align-items-center">
+            <h5 class="card-title mb-0">
+                <i class="bi bi-people me-2"></i> Danh Sách Độc Giả
+            </h5>
+            <span class="badge bg-light text-primary fw-semibold">
+                Tổng: @(Model?.Count() ?? 0)
+            </span>
+        </div>
+
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover table-striped align-middle mb-0">
+                    <thead class="table-light border-bottom">
+                        <tr>
+                            <th style="width: 70px;" class="text-center">ID</th>
+                            <th style="min-width: 130px;">Mã thẻ</th>
+                            <th style="min-width: 190px;">Họ và tên</th>
+                            <th style="min-width: 130px;">Loại độc giả</th>
+                            <th style="min-width: 120px;">Điện thoại</th>
+                            <th style="min-width: 115px;" class="text-center">Hạn thẻ</th>
+                            <th style="min-width: 120px;" class="text-center">Trạng thái</th>
+                            <th style="min-width: 210px;" class="text-center">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model != null && Model.Any())
+                        {
+                            foreach (var item in Model)
+                            {
+                                var badge = item.MemberStatus switch
+                                {
+                                    "Active" => "bg-success-subtle text-success border-success-subtle",
+                                    "Suspended" => "bg-warning-subtle text-warning border-warning-subtle",
+                                    "Expired" => "bg-danger-subtle text-danger border-danger-subtle",
+                                    _ => "bg-secondary-subtle text-secondary border-secondary-subtle"
+                                };
+                                <tr>
+                                    <td class="text-center text-secondary fw-semibold">#@item.MemberId</td>
+                                    <td class="font-monospace fw-semibold text-primary text-nowrap">@item.MemberCode</td>
+                                    <td>
+                                        <div class="fw-bold text-dark">@item.FullName</div>
+                                        @if (!string.IsNullOrWhiteSpace(item.Organization))
+                                        {
+                                            <small class="text-muted">@item.Organization</small>
+                                        }
+                                    </td>
+                                    <td class="small">@(typeNames.TryGetValue(item.MemberTypeId, out var tn) ? tn : $"#{item.MemberTypeId}")</td>
+                                    <td class="text-nowrap small">@(item.Phone ?? "—")</td>
+                                    <td class="text-center text-nowrap small">@(item.ExpiredAt.HasValue ? item.ExpiredAt.Value.ToString("dd/MM/yyyy") : "Không hạn")</td>
+                                    <td class="text-center text-nowrap">
+                                        <span class="badge border rounded-pill px-2 py-1 @badge">@item.MemberStatus</span>
+                                    </td>
+                                    <td class="text-center text-nowrap">
+                                        <a asp-action="Details" asp-route-id="@item.MemberId" class="btn btn-sm btn-outline-info me-1 shadow-sm"><i class="bi bi-eye"></i> Chi tiết</a>
+                                        <a asp-action="Edit" asp-route-id="@item.MemberId" class="btn btn-sm btn-outline-warning me-1 shadow-sm"><i class="bi bi-pencil-square"></i> Sửa</a>
+                                        <a asp-action="Delete" asp-route-id="@item.MemberId" class="btn btn-sm btn-outline-danger shadow-sm"><i class="bi bi-trash"></i> Xóa</a>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="8" class="text-center py-5 text-muted">
+                                    <i class="bi bi-people fs-1 d-block mb-2 text-secondary"></i>
+                                    <p class="mb-1 fw-semibold">Chưa có độc giả nào trong hệ thống.</p>
+                                    <small>Bấm nút <strong>"Bổ sung độc giả"</strong> ở trên để mở thẻ mới.</small>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,17 @@
+@{
+    ViewData["Title"] = "Từ chối truy cập";
+}
+
+<div class="card border border-danger shadow-sm">
+    <div class="card-header bg-danger text-white py-3">
+        <h5 class="card-title mb-0 fw-bold">
+            <i class="bi bi-shield-lock-fill me-2"></i>Không có quyền truy cập
+        </h5>
+    </div>
+    <div class="card-body p-4">
+        <p class="mb-3">Tài khoản của bạn không có đủ quyền để truy cập chức năng này.</p>
+        <a asp-controller="Home" asp-action="Index" class="btn btn-secondary shadow-sm">
+            <i class="bi bi-arrow-left-circle me-1"></i> Quay lại trang chủ
+        </a>
+    </div>
+</div>

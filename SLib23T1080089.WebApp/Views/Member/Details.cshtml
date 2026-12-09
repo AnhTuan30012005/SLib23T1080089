@@ -1,0 +1,35 @@
+@model SLib23T1080089.Models.Entities.Member
+
+@{
+    ViewData["Title"] = "Chi tiết độc giả";
+    var memberTypeName = ViewBag.MemberTypeName as string ?? $"#{Model.MemberTypeId}";
+}
+
+<div class="card border shadow-sm">
+    <div class="card-body p-4">
+        <div class="d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom">
+            <h5 class="card-title text-secondary mb-0 fw-semibold">
+                <i class="bi bi-person-vcard me-2"></i>Hồ sơ độc giả: @Model.FullName
+            </h5>
+            <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2 rounded-pill">@Model.MemberStatus</span>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-md-4"><div class="p-3 bg-light rounded border"><div class="text-muted small">Mã thẻ</div><div class="fw-bold font-monospace text-primary">@Model.MemberCode</div></div></div>
+            <div class="col-md-4"><div class="p-3 bg-light rounded border"><div class="text-muted small">Loại độc giả</div><div class="fw-bold">@memberTypeName</div></div></div>
+            <div class="col-md-4"><div class="p-3 bg-light rounded border"><div class="text-muted small">Ngày đăng ký / Hết hạn</div><div class="fw-semibold">@Model.RegisteredAt.ToString("dd/MM/yyyy") → @(Model.ExpiredAt?.ToString("dd/MM/yyyy") ?? "Không hạn")</div></div></div>
+            <div class="col-md-4"><div class="p-3 bg-light rounded border"><div class="text-muted small">Ngày sinh / Giới tính</div><div>@(Model.DateOfBirth?.ToString("dd/MM/yyyy") ?? "—") / @(Model.Gender ?? "—")</div></div></div>
+            <div class="col-md-4"><div class="p-3 bg-light rounded border"><div class="text-muted small">Điện thoại</div><div>@(Model.Phone ?? "—")</div></div></div>
+            <div class="col-md-4"><div class="p-3 bg-light rounded border"><div class="text-muted small">Email</div><div>@(Model.Email ?? "—")</div></div></div>
+            <div class="col-md-6"><div class="p-3 bg-light rounded border"><div class="text-muted small">Đơn vị / Khoa / Lớp</div><div>@(Model.Organization ?? "—")</div></div></div>
+            <div class="col-md-6"><div class="p-3 bg-light rounded border"><div class="text-muted small">Địa chỉ</div><div>@(Model.Address ?? "—")</div></div></div>
+            <div class="col-12"><div class="p-3 bg-light rounded border"><div class="text-muted small">Ghi chú</div><div>@(Model.Notes ?? "—")</div></div></div>
+        </div>
+
+        <hr class="my-4" />
+        <div class="d-flex justify-content-end gap-2">
+            <a asp-action="Edit" asp-route-id="@Model.MemberId" class="btn btn-warning px-3 text-dark shadow-sm"><i class="bi bi-pencil-square me-1"></i> Chỉnh sửa</a>
+            <a asp-action="Index" class="btn btn-secondary px-3 shadow-sm"><i class="bi bi-arrow-left-circle me-1"></i> Quay lại</a>
+        </div>
+    </div>
+</div>

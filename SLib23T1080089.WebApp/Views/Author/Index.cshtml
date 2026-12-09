@@ -1,0 +1,181 @@
+@model IEnumerable<SLib23T1080089.Models.Entities.Author>
+
+@{
+    ViewData["Title"] = "Quản lý tác giả";
+}
+
+<div class="container-fluid py-3">
+    <!-- Khu vực điều khiển trên cùng: Tìm kiếm và Nút Bổ sung tác giả -->
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body p-3">
+            <div class="row g-2 align-items-center justify-content-between">
+                <!-- Form tìm kiếm: Ô nhập và nút tìm kiếm sát nhau (input-group) -->
+                <div class="col-12 col-md-7 col-lg-5">
+                    <form asp-action="Index" method="get" class="d-flex">
+                        <div class="input-group">
+                            <input type="text"
+                                   name="searchTerm"
+                                   value="@ViewBag.SearchTerm"
+                                   class="form-control"
+                                   placeholder="Nhập tên hoặc tiểu sử tác giả..."
+                                   aria-label="Tìm kiếm tác giả" />
+                            <button class="btn btn-primary px-3" type="submit">
+                                <i class="bi bi-search me-1"></i> Tìm kiếm
+                            </button>
+                            @if (!string.IsNullOrWhiteSpace(ViewBag.SearchTerm as string))
+                            {
+                                <a asp-action="Index" class="btn btn-outline-secondary" title="Xóa bộ lọc">
+                                    <i class="bi bi-x-lg"></i>
+                                </a>
+                            }
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Link button Bổ sung tác giả mới -->
+                <div class="col-12 col-md-5 col-lg-auto text-md-end mt-2 mt-md-0">
+                    <a asp-action="Create" class="btn btn-success shadow-sm w-100 w-md-auto">
+                        <i class="bi bi-plus-circle me-1"></i> Bổ sung tác giả
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Thông báo kết quả thao tác -->
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i> @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i> @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <!-- Bảng danh sách tác giả (Hỗ trợ Responsive tối ưu trên Mobile) -->
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-primary text-white py-3 d-flex justify-content-between align-items-center">
+            <h5 class="card-title mb-0">
+                <i class="bi bi-people-fill me-2"></i> Danh Sách Tác Giả
+            </h5>
+            <span class="badge bg-light text-primary fw-semibold">
+                Tổng: @(Model?.Count() ?? 0)
+            </span>
+        </div>
+
+        <div class="card-body p-0">
+            <!-- table-responsive đảm bảo hiển thị mượt mà trên mobile và tablet -->
+            <div class="table-responsive">
+                <table class="table table-hover table-striped align-middle mb-0">
+                    <thead class="table-light border-bottom">
+                        <tr>
+                            <th scope="col" style="width: 70px;" class="text-center">Mã</th>
+                            <th scope="col" style="min-width: 180px;">Tên tác giả</th>
+                            <th scope="col" style="min-width: 250px;">Tiểu sử</th>
+                            <th scope="col" class="text-center" style="min-width: 120px;">Ngày sinh</th>
+                            <th scope="col" class="text-center" style="min-width: 120px;">Ngày mất</th>
+                            <th scope="col" class="text-center" style="min-width: 140px;">Đang hoạt động</th>
+                            <th scope="col" class="text-center" style="min-width: 160px;">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model != null && Model.Any())
+                        {
+                            @foreach (var item in Model)
+                            {
+                                <tr>
+                                    <!-- Cột: Mã ID -->
+                                    <td class="text-center text-secondary fw-semibold">
+                                        #@item.AuthorId
+                                    </td>
+
+                                    <!-- Cột: Tên tác giả -->
+                                    <td>
+                                        <div class="fw-bold text-dark">@item.AuthorName</div>
+                                    </td>
+
+                                    <!-- Cột: Tiểu sử -->
+                                    <td>
+                                        @if (!string.IsNullOrWhiteSpace(item.Biography))
+                                        {
+                                            <div class="text-secondary small" style="max-height: 4.5em; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;" title="@item.Biography">
+                                                @item.Biography
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted small fst-italic">Chưa có tiểu sử</span>
+                                        }
+                                    </td>
+
+                                    <!-- Cột: Ngày sinh -->
+                                    <td class="text-center text-nowrap">
+                                        @(item.BirthDate.HasValue ? item.BirthDate.Value.ToString("dd/MM/yyyy") : "—")
+                                    </td>
+
+                                    <!-- Cột: Ngày mất -->
+                                    <td class="text-center text-nowrap">
+                                        @(item.DeathDate.HasValue ? item.DeathDate.Value.ToString("dd/MM/yyyy") : "—")
+                                    </td>
+
+                                    <!-- Cột: Đang hoạt động (true / false) -->
+                                    <td class="text-center text-nowrap">
+                                        @if (item.IsActive)
+                                        {
+                                            <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1 rounded-pill">
+                                                <i class="bi bi-check-circle me-1"></i> True (Hoạt động)
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle px-2 py-1 rounded-pill">
+                                                <i class="bi bi-x-circle me-1"></i> False (Ngừng)
+                                            </span>
+                                        }
+                                    </td>
+
+                                    <!-- Cột: 2 link button đến chức năng edit và delete -->
+                                    <td class="text-center text-nowrap">
+                                        <!-- Link button Edit -->
+                                        <a asp-action="Edit" asp-route-id="@item.AuthorId" class="btn btn-sm btn-outline-warning me-1 shadow-sm" title="Chỉnh sửa">
+                                            <i class="bi bi-pencil-square"></i> Sửa
+                                        </a>
+
+                                        <!-- Link button Delete trỏ sang Form Danger xác nhận xóa -->
+                                        <a asp-action="Delete" asp-route-id="@item.AuthorId" class="btn btn-sm btn-outline-danger shadow-sm" title="Xóa tác giả">
+                                            <i class="bi bi-trash"></i> Xóa
+                                        </a>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="7" class="text-center py-5 text-muted">
+                                    <i class="bi bi-inbox fs-1 d-block mb-2 text-secondary"></i>
+                                    <p class="mb-1 fw-semibold">Không tìm thấy dữ liệu tác giả nào.</p>
+                                    @if (!string.IsNullOrWhiteSpace(ViewBag.SearchTerm as string))
+                                    {
+                                        <small class="text-muted">Không có kết quả khớp với từ khóa "<strong>@ViewBag.SearchTerm</strong>". <a asp-action="Index">Xem toàn bộ danh sách</a></small>
+                                    }
+                                    else
+                                    {
+                                        <small class="text-muted">Hãy bấm nút <strong>"Bổ sung tác giả"</strong> ở trên để thêm dữ liệu đầu tiên.</small>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

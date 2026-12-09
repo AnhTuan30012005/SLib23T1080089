@@ -1,0 +1,594 @@
+@{
+    Layout = null;
+}
+<!doctype html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Đăng nhập - SLib</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/bootstrap-icons.min.css" />
+    <style>
+        :root {
+            --bg-canvas: #eef2f6;
+            --panel-ink: #0f2744;
+            --panel-ink-soft: #17355c;
+            --surface: #ffffff;
+            --cobalt: #1e4fd6;
+            --cobalt-hover: #173fb0;
+            --brass: #c59b43;
+            --text-main: #132033;
+            --text-muted: #5b6b82;
+            --border-hair: #d8e1ec;
+            --danger: #c62828;
+            --danger-bg: #fdecec;
+            --success: #1b6e3c;
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+            color: var(--text-main);
+            background-color: var(--bg-canvas);
+            background-image:
+                radial-gradient(circle at 15% 20%, rgba(30, 79, 214, 0.06), transparent 42%),
+                radial-gradient(circle at 85% 80%, rgba(15, 39, 68, 0.07), transparent 45%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px 16px;
+            line-height: 1.5;
+        }
+
+        .auth-frame {
+            width: 100%;
+            max-width: 900px;
+            min-height: 540px;
+            background: var(--surface);
+            border: 1px solid var(--border-hair);
+            border-radius: 14px;
+            box-shadow: 0 24px 56px -18px rgba(15, 39, 68, 0.16);
+            display: grid;
+            grid-template-columns: 42% 58%;
+            overflow: hidden;
+            animation: frameReveal 280ms ease-out both;
+        }
+
+        @@keyframes frameReveal {
+            from {
+                opacity: 0;
+                transform: translateY(8px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @@media (prefers-reduced-motion: reduce) {
+            .auth-frame {
+                animation: none;
+            }
+        }
+
+        /* Left archival spine */
+        .auth-spine {
+            background: linear-gradient(165deg, var(--panel-ink) 0%, #0a1b30 100%);
+            color: #f3f6fb;
+            padding: 40px 36px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+        }
+
+        .auth-spine::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 3px;
+            height: 100%;
+            background: linear-gradient(180deg, var(--brass) 0%, rgba(197, 155, 67, 0.25) 100%);
+        }
+
+        .brand-mark {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-emblem {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(197, 155, 67, 0.45);
+            display: grid;
+            place-items: center;
+            color: #f7dca0;
+            font-size: 1.15rem;
+        }
+
+        .brand-name {
+            font-family: Georgia, "Times New Roman", serif;
+            font-size: 1.5rem;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+            color: #ffffff;
+        }
+
+        .spine-body {
+            margin: 28px 0;
+        }
+
+        .spine-headline {
+            font-family: Georgia, "Times New Roman", serif;
+            font-size: 1.65rem;
+            font-weight: 600;
+            line-height: 1.3;
+            color: #ffffff;
+            margin: 0 0 12px;
+        }
+
+        .spine-copy {
+            margin: 0;
+            font-size: 0.92rem;
+            color: #b7c7dc;
+            max-width: 30ch;
+        }
+
+        .spine-illustration {
+            margin-top: 28px;
+            width: 100%;
+            max-width: 240px;
+            opacity: 0.92;
+        }
+
+        .spine-footer {
+            padding-top: 16px;
+            border-top: 1px solid rgba(255, 255, 255, 0.12);
+            font-size: 0.8rem;
+            color: #96abc6;
+        }
+
+        /* Right sign-in desk */
+        .auth-desk {
+            padding: 44px 48px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            background: var(--surface);
+        }
+
+        .desk-inner {
+            width: 100%;
+            max-width: 380px;
+            margin: 0 auto;
+        }
+
+        .desk-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text-main);
+            margin: 0 0 6px;
+            letter-spacing: -0.01em;
+        }
+
+        .desk-subtitle {
+            margin: 0 0 26px;
+            font-size: 0.92rem;
+            color: var(--text-muted);
+        }
+
+        .server-error {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 11px 14px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            border: 1px solid #f5b8b8;
+            background: var(--danger-bg);
+            color: var(--danger);
+            font-size: 0.875rem;
+        }
+
+        .server-error ul {
+            margin: 0;
+            padding-left: 16px;
+        }
+
+        .field {
+            margin-bottom: 18px;
+        }
+
+        .field-label-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 6px;
+        }
+
+        .field-label {
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .field-hint {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+        }
+
+        .input-wrap {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .input-icon {
+            position: absolute;
+            left: 13px;
+            color: var(--text-muted);
+            font-size: 1rem;
+            pointer-events: none;
+        }
+
+        .field-input {
+            width: 100%;
+            height: 44px;
+            padding: 10px 14px 10px 40px;
+            font-family: inherit;
+            font-size: 0.95rem;
+            color: var(--text-main);
+            background: #f9fbfd;
+            border: 1px solid var(--border-hair);
+            border-radius: 8px;
+            transition: border-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
+        }
+
+        .field-input.has-toggle {
+            padding-right: 44px;
+        }
+
+        .field-input::placeholder {
+            color: #93a1b5;
+        }
+
+        .field-input:hover {
+            border-color: #b7c6d9;
+        }
+
+        .field-input:focus {
+            outline: none;
+            background: #ffffff;
+            border-color: var(--cobalt);
+            box-shadow: 0 0 0 3px rgba(30, 79, 214, 0.16);
+        }
+
+        :is(.field-input:user-invalid, .field-input.user-invalid-fallback) {
+            border-color: var(--danger);
+            background-color: var(--danger-bg);
+        }
+
+        :is(.field-input:user-valid, .field-input.user-valid-fallback) {
+            border-color: var(--success);
+        }
+
+        .toggle-password {
+            position: absolute;
+            right: 6px;
+            width: 34px;
+            height: 34px;
+            border: 0;
+            border-radius: 6px;
+            background: transparent;
+            color: var(--text-muted);
+            display: grid;
+            place-items: center;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+
+        .toggle-password:hover {
+            background: rgba(15, 39, 68, 0.06);
+            color: var(--text-main);
+        }
+
+        .toggle-password:focus-visible {
+            outline: 2px solid var(--cobalt);
+            outline-offset: 1px;
+        }
+
+        .error-msg {
+            display: none;
+            margin-top: 6px;
+            font-size: 0.8125rem;
+            color: var(--danger);
+        }
+
+        .field:has(:is(:user-invalid, .user-invalid-fallback)) .error-msg {
+            display: block;
+        }
+
+        .btn-signin {
+            width: 100%;
+            height: 46px;
+            margin-top: 8px;
+            border: 0;
+            border-radius: 8px;
+            background: var(--cobalt);
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 0.96rem;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            cursor: pointer;
+            box-shadow: 0 8px 18px -6px rgba(30, 79, 214, 0.55);
+            transition: background-color 140ms ease, transform 120ms ease;
+        }
+
+        .btn-signin:hover {
+            background: var(--cobalt-hover);
+        }
+
+        .btn-signin:active {
+            transform: translateY(1px);
+        }
+
+        .btn-signin:focus-visible {
+            outline: 3px solid rgba(30, 79, 214, 0.35);
+            outline-offset: 2px;
+        }
+
+        .desk-note {
+            margin-top: 24px;
+            padding-top: 16px;
+            border-top: 1px solid var(--border-hair);
+            font-size: 0.8125rem;
+            color: var(--text-muted);
+        }
+
+        .visually-hidden:where(:not(:focus-within, :active)) {
+            position: absolute !important;
+            clip-path: inset(50%) !important;
+            overflow: hidden !important;
+            width: 1px !important;
+            height: 1px !important;
+            margin: -1px !important;
+            padding: 0 !important;
+            border: 0 !important;
+            white-space: nowrap !important;
+        }
+
+        @@media (max-width: 768px) {
+            .auth-frame {
+                grid-template-columns: 1fr;
+                min-height: auto;
+            }
+            .auth-spine {
+                padding: 28px 24px;
+            }
+            .auth-spine::after {
+                top: auto;
+                bottom: 0;
+                left: 0;
+                width: 100%;
+                height: 3px;
+                background: linear-gradient(90deg, var(--brass) 0%, rgba(197, 155, 67, 0.25) 100%);
+            }
+            .spine-illustration {
+                display: none;
+            }
+            .auth-desk {
+                padding: 32px 24px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <main class="auth-frame">
+        <aside class="auth-spine" aria-label="Giới thiệu hệ thống SLib">
+            <div class="brand-mark">
+                <div class="brand-emblem" aria-hidden="true">
+                    <i class="bi bi-journal-bookmark-fill"></i>
+                </div>
+                <span class="brand-name">SLib</span>
+            </div>
+
+            <div class="spine-body">
+                <h1 class="spine-headline">Cổng nghiệp vụ quản lý thư viện</h1>
+                <p class="spine-copy">
+                    Biên mục đầu sách, quản lý mã vạch bản sao và điều phối lưu thông mượn trả tại quầy.
+                </p>
+
+                <!-- Minimal archival bookshelf geometry -->
+                <svg class="spine-illustration" viewBox="0 0 240 88" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <rect x="0" y="76" width="240" height="3" rx="1.5" fill="#C59B43" fill-opacity="0.7" />
+                    <rect x="8" y="14" width="22" height="60" rx="2" fill="#1D4373" stroke="#537BB0" stroke-opacity="0.45" />
+                    <rect x="13" y="22" width="12" height="2" fill="#C59B43" />
+                    <rect x="34" y="6" width="26" height="68" rx="2" fill="#234F86" stroke="#6E95C9" stroke-opacity="0.45" />
+                    <rect x="40" y="16" width="14" height="3" fill="#F3F6FB" fill-opacity="0.75" />
+                    <rect x="64" y="20" width="20" height="54" rx="2" fill="#183861" stroke="#537BB0" stroke-opacity="0.45" />
+                    <path d="M90 12L108 8L121 72L103 75L90 12Z" fill="#275896" stroke="#85A9D6" stroke-opacity="0.45" />
+                    <rect x="128" y="10" width="24" height="64" rx="2" fill="#1D4373" stroke="#537BB0" stroke-opacity="0.45" />
+                    <rect x="133" y="20" width="14" height="2" fill="#C59B43" />
+                    <rect x="156" y="24" width="28" height="50" rx="2" fill="#153257" stroke="#537BB0" stroke-opacity="0.4" />
+                    <rect x="188" y="16" width="22" height="58" rx="2" fill="#1E4FD6" fill-opacity="0.55" stroke="#90B4F8" stroke-opacity="0.5" />
+                </svg>
+            </div>
+
+            <div class="spine-footer">
+                Hệ thống lưu thông nội bộ dành cho thủ thư và quản trị viên
+            </div>
+        </aside>
+
+        <section class="auth-desk" aria-labelledby="loginHeading">
+            <div class="desk-inner">
+                <h2 id="loginHeading" class="desk-title">Đăng nhập</h2>
+                <p class="desk-subtitle">Sử dụng tài khoản nhân viên thư viện để vào hệ thống.</p>
+
+                @if (!ViewData.ModelState.IsValid)
+                {
+                    <div class="server-error" role="alert">
+                        <i class="bi bi-exclamation-circle-fill mt-1" aria-hidden="true"></i>
+                        <div asp-validation-summary="ModelOnly"></div>
+                    </div>
+                }
+
+                <form id="loginForm" asp-action="Login" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
+
+                    <div class="field">
+                        <div class="field-label-row">
+                            <label for="loginEmail" class="field-label">Email nhân viên</label>
+                            <span id="email-hint" class="field-hint">ten@library.com</span>
+                        </div>
+                        <div class="input-wrap">
+                            <span class="bi bi-envelope input-icon" aria-hidden="true"></span>
+                            <input id="loginEmail"
+                                   name="email"
+                                   type="email"
+                                   value="@ViewBag.Email"
+                                   class="field-input"
+                                   placeholder="an.nguyen@library.com"
+                                   autocomplete="username"
+                                   spellcheck="false"
+                                   enterkeyhint="next"
+                                   aria-describedby="email-hint"
+                                   data-error="email-error"
+                                   required
+                                   autofocus />
+                        </div>
+                        <div id="email-error" class="error-msg">
+                            Vui lòng nhập địa chỉ email nhân viên hợp lệ.
+                        </div>
+                    </div>
+
+                    <div class="field">
+                        <div class="field-label-row">
+                            <label for="loginPassword" class="field-label">Mật khẩu</label>
+                        </div>
+                        <div class="input-wrap">
+                            <span class="bi bi-lock input-icon" aria-hidden="true"></span>
+                            <input id="loginPassword"
+                                   name="password"
+                                   type="password"
+                                   class="field-input has-toggle"
+                                   placeholder="Nhập mật khẩu"
+                                   autocomplete="current-password"
+                                   enterkeyhint="done"
+                                   data-error="password-error"
+                                   required />
+                            <button type="button"
+                                    id="togglePasswordBtn"
+                                    class="toggle-password"
+                                    aria-label="Hiện mật khẩu"
+                                    aria-pressed="false">
+                                <span class="bi bi-eye" aria-hidden="true"></span>
+                            </button>
+                        </div>
+                        <div id="password-error" class="error-msg">
+                            Vui lòng nhập mật khẩu đăng nhập.
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-signin">
+                        <i class="bi bi-box-arrow-in-right" aria-hidden="true"></i>
+                        <span>Đăng nhập</span>
+                    </button>
+                </form>
+
+                <p class="desk-note">
+                    Nếu quên mật khẩu hoặc tài khoản bị ngừng hoạt động, liên hệ quản trị viên để cấp lại.
+                </p>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        (function () {
+            const passwordInput = document.getElementById('loginPassword');
+            const toggleBtn = document.getElementById('togglePasswordBtn');
+
+            toggleBtn?.addEventListener('click', function () {
+                const isHidden = passwordInput.type === 'password';
+                passwordInput.type = isHidden ? 'text' : 'password';
+                this.setAttribute('aria-pressed', String(isHidden));
+                this.setAttribute('aria-label', isHidden ? 'Ẩn mật khẩu' : 'Hiện mật khẩu');
+                const icon = this.querySelector('span');
+                if (icon) {
+                    icon.className = isHidden ? 'bi bi-eye-slash' : 'bi bi-eye';
+                }
+                passwordInput.focus();
+            });
+
+            // ARIA & fallback support for :user-invalid
+            const form = document.getElementById('loginForm');
+            const supportsUserInvalid = CSS.supports('selector(:user-invalid)');
+            const dirtyState = new WeakMap();
+
+            const linkError = (el, shown) => {
+                const errorId = el.dataset.error;
+                if (!errorId) return;
+                const ids = (el.getAttribute('aria-describedby') || '').split(/\s+/).filter(id => id && id !== errorId);
+                if (shown) ids.push(errorId);
+                if (ids.length) el.setAttribute('aria-describedby', ids.join(' '));
+                else el.removeAttribute('aria-describedby');
+            };
+
+            const syncField = (el) => {
+                if (!el.matches?.('input')) return;
+                const invalid = supportsUserInvalid
+                    ? el.matches(':user-invalid')
+                    : el.classList.contains('user-invalid-fallback');
+                el.setAttribute('aria-invalid', invalid ? 'true' : 'false');
+                linkError(el, invalid);
+            };
+
+            form?.querySelectorAll('input').forEach(el => {
+                el.setAttribute('aria-invalid', 'false');
+            });
+
+            if (!supportsUserInvalid && form) {
+                const updateFallback = (el) => {
+                    const valid = el.validity.valid;
+                    el.classList.toggle('user-invalid-fallback', !valid);
+                    el.classList.toggle('user-valid-fallback', valid);
+                    syncField(el);
+                };
+                form.addEventListener('invalid', e => {
+                    dirtyState.set(e.target, { interacted: true, blurred: true });
+                    updateFallback(e.target);
+                }, true);
+                form.addEventListener('blur', e => {
+                    const s = dirtyState.get(e.target) || { interacted: false, blurred: false };
+                    s.blurred = true;
+                    dirtyState.set(e.target, s);
+                    if (s.interacted) updateFallback(e.target);
+                }, true);
+                form.addEventListener('input', e => {
+                    const s = dirtyState.get(e.target) || { interacted: false, blurred: false };
+                    s.interacted = true;
+                    dirtyState.set(e.target, s);
+                    if (s.blurred) updateFallback(e.target);
+                });
+            } else if (form) {
+                form.addEventListener('blur', e => syncField(e.target), true);
+                form.addEventListener('input', e => syncField(e.target));
+                form.addEventListener('invalid', e => syncField(e.target), true);
+            }
+        })();
+    </script>
+</body>
+</html>

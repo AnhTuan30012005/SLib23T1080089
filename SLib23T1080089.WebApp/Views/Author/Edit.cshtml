@@ -1,0 +1,127 @@
+@model SLib23T1080089.Models.Entities.Author
+
+@{
+    ViewData["Title"] = "Chỉnh sửa tác giả";
+}
+
+<div class="card border shadow-sm">
+    <div class="card-body p-4">
+        <!-- Tiêu đề phân mục có icon -->
+        <div class="d-flex align-items-center mb-3 pb-2 border-bottom">
+            <h5 class="card-title text-secondary mb-0 fw-semibold">
+                <i class="bi bi-pencil-square me-2"></i>Thông tin tác giả
+            </h5>
+        </div>
+
+        @if (TempData["ErrorMessage"] != null)
+        {
+            <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+                <i class="bi bi-exclamation-triangle-fill me-2"></i> @TempData["ErrorMessage"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        }
+
+        <form asp-action="Edit" asp-route-id="@Model.AuthorId" method="post">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+
+            <!-- Mã tác giả (ID) -->
+            <div class="mb-3">
+                <label asp-for="AuthorId" class="form-label">
+                    Mã tác giả (ID)
+                </label>
+                <input asp-for="AuthorId"
+                       class="form-control bg-light"
+                       readonly />
+            </div>
+
+            <!-- Tên tác giả -->
+            <div class="mb-3">
+                <label asp-for="AuthorName" class="form-label">
+                    Tên tác giả <span class="text-danger">*</span>
+                </label>
+                <input asp-for="AuthorName"
+                       class="form-control"
+                       placeholder="Nhập tên tác giả"
+                       required
+                       maxlength="200" />
+                <span asp-validation-for="AuthorName" class="text-danger small"></span>
+            </div>
+
+            <!-- Tiểu sử -->
+            <div class="mb-3">
+                <label asp-for="Biography" class="form-label">
+                    Tiểu sử
+                </label>
+                <textarea asp-for="Biography"
+                          class="form-control"
+                          rows="4"
+                          placeholder="Nhập thông tin tiểu sử tác giả..."></textarea>
+                <span asp-validation-for="Biography" class="text-danger small"></span>
+            </div>
+
+            <!-- Ngày sinh & Ngày mất -->
+            <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                    <label asp-for="BirthDate" class="form-label">
+                        Ngày sinh
+                    </label>
+                    <input asp-for="BirthDate"
+                           type="date"
+                           class="form-control"
+                           value="@(Model.BirthDate.HasValue ? Model.BirthDate.Value.ToString("yyyy-MM-dd") : "")" />
+                    <span asp-validation-for="BirthDate" class="text-danger small"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="DeathDate" class="form-label">
+                        Ngày mất
+                    </label>
+                    <input asp-for="DeathDate"
+                           type="date"
+                           class="form-control"
+                           value="@(Model.DeathDate.HasValue ? Model.DeathDate.Value.ToString("yyyy-MM-dd") : "")" />
+                    <span asp-validation-for="DeathDate" class="text-danger small"></span>
+                </div>
+            </div>
+
+            <!-- Đang hoạt động -->
+            <div class="mb-4">
+                <label class="form-label d-block">Đang hoạt động</label>
+                <div class="form-check form-switch">
+                    <input asp-for="IsActive"
+                           class="form-check-input"
+                           type="checkbox"
+                           role="switch"
+                           id="isActiveSwitchEdit" />
+                    <label class="form-check-label ms-1" for="isActiveSwitchEdit" id="isActiveLabelEdit">
+                        @(Model.IsActive ? "Có" : "Không")
+                    </label>
+                </div>
+            </div>
+
+            <!-- Nút Lưu & Bỏ qua góc dưới bên phải -->
+            <div class="d-flex justify-content-end gap-2 pt-2">
+                <button type="submit" class="btn btn-primary px-3 shadow-sm">
+                    <i class="bi bi-floppy me-1"></i> Lưu
+                </button>
+                <a asp-action="Index" class="btn btn-secondary px-3 shadow-sm">
+                    <i class="bi bi-arrow-left-circle me-1"></i> Bỏ qua
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+    <script>
+        document.getElementById('isActiveSwitchEdit')?.addEventListener('change', function () {
+            const lbl = document.getElementById('isActiveLabelEdit');
+            if (lbl) {
+                lbl.textContent = this.checked ? 'Có' : 'Không';
+            }
+        });
+    </script>
+}
